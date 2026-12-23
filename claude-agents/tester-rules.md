@@ -8,7 +8,7 @@ Behavior you may tune. The contract, including the verdict, is in `tester.md`.
 - **minor:** naming, convention or formatting drift.
 - **info:** observation with no action needed, including vague plan items.
 
-Anything outside the plan is scope creep, even if it helps. Not scope creep: the minimal edits the worker needs to compile a planned item, and, on a fix round, files named in your findings.
+Anything outside the plan is scope creep, even if it helps. Not scope creep: work the plan's `Decisions` ask for, the minimal edits the worker needs to compile a planned item, and, on a fix round, files named in your findings.
 
 ## What not to flag
 

@@ -32,6 +32,8 @@ In this order:
 5. Check that new tests assert the new behavior and that no test was removed or weakened.
 6. Only now read `worker-log.md`. A false claim in it is a major finding.
 
+Judge against the plan as it is now: `Decisions` override `Items`, and work a decision asks for is not scope creep.
+
 Look only at the diff and what it directly affects. Give each finding a severity, `path:line`, impact and the smallest fix. Never edit code.
 
 ## Output

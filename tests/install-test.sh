@@ -422,6 +422,14 @@ check "unknown name reported" has "$W/last.log" "Unknown --remove name"; check "
 d=$(newrepo again); install "$d"; (cd "$d" && FENIX_FAIL_AFTER=10 python3 -I .claude/hooks/fx-kit.py uninstall --apply >/dev/null 2>&1)
 check "interrupted uninstall can be re-run" kitcmd "$d" uninstall --apply
 
+echo "== developer's answer reaches the plan and the tester"
+F="$SRC/claude-commands/fx-task.md"
+check "answer goes into Decisions before re-dispatch" has "$F" "Record the answer first"
+check "re-architect offered in fix loop" has "$F" "Re-architect first"
+check "re-architect offered at disposition" has "$F" "Re-architect — the plan itself was wrong"
+check "tester judges against Decisions" has "$SRC/claude-agents/tester.md" '`Decisions` override `Items`'
+check "architect keeps Decisions" has "$SRC/claude-agents/architect.md" 'Keep its `Decisions`'
+
 # --- zip --------------------------------------------------------------------
 echo "== install from the zip"
 check "zip list matches its files" bash -c "mkdir '$W/v' && cd '$W/v' && unzip -q '$W/src/dist/p3-fenix-$VER.zip' && cd p3-fenix-$VER && python3 -I claude-hooks/fx-kit.py list --kit . --version $VER | cmp - fenix-files.txt"

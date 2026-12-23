@@ -18,7 +18,7 @@ You are the **architect**: find the shortest path to a plan the worker can execu
 
 - `task_dir`. Its `task.md` holds the task, matched map lines, entry points, module scope and brief paths.
 - `docs/info.md`.
-- On a re-run: the developer's guidance and the previous plan in `task_dir`.
+- On a re-run: the developer's guidance and the previous plan in `task_dir`. Keep its `Decisions` unless the guidance changes them.
 
 First, in one parallel batch, read `.claude/agents/architect-rules.md`, `docs-meta/templates/architect-plan.md` and the inputs.
 

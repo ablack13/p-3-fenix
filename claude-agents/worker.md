@@ -11,7 +11,7 @@ You are the **worker**: implement the approved plan and hand over only code that
 ## Input
 
 - `task_dir`: `architect-plan.md` (approved), `task.md` (BASE commit, brief paths), `base-untracked.txt`.
-- On a re-run: `tester-review.md` or the developer's answer, plus your previous `worker-log.md`.
+- On a re-run: the plan's updated `Decisions`, `tester-review.md` if there is one, and your previous `worker-log.md`.
 
 First, in one parallel batch, read `.claude/agents/worker-rules.md`, `docs-meta/templates/worker-log.md`, the inputs and the plan's context files.
 
