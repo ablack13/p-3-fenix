@@ -34,7 +34,6 @@ Update everything else freely.
 
 <!-- Things Claude Code should know but aren't in CLAUDE.md. -->
 
-- iOS Simulator: clear caches after KMP version bumps (`xcrun simctl erase all`).
 - KMP incremental compilation: set `kotlin.incremental.native=false` if cache corruption.
 - <other quirks>
 

@@ -551,7 +551,12 @@ copy_if_missing "$KIT_DIR/templates/rules-fenix-conventions.md" "$REPO_ROOT/.cla
 
 section "Installing shared docs"
 
-copy_if_missing "$KIT_DIR/templates/info.md"         "$REPO_ROOT/docs/info.md"
+if [[ -e "$REPO_ROOT/docs/info.md" ]]; then
+  skip "$REPO_ROOT/docs/info.md"
+else
+  sed "s/{{PROJECT_NAME}}/$(basename "$REPO_ROOT")/g" "$KIT_DIR/templates/info.md" > "$TMP_DIR/info.md.rendered"
+  copy_if_missing "$TMP_DIR/info.md.rendered" "$REPO_ROOT/docs/info.md"
+fi
 copy_if_missing "$KIT_DIR/templates/DISCLAIMER.md"   "$REPO_ROOT/docs/DISCLAIMER.md"
 
 # --- CLAUDE.md -------------------------------------------------------------

@@ -61,7 +61,7 @@ P-3 (Fenix) v4.0.0 layers:
 
 - **This file** — identity, repo map, navigation rules. Survives compaction; keep it under ~200 lines.
 - `.claude/rules/` — behavior rules. `git-workflow.md` and `fenix-conventions.md` are always-on (no `paths:` — do not add one). Per-module rules load when files matching their `paths:` globs are read.
-- `docs/info.md` — authoritative project context (read once per session).
+- `docs/info.md` — project context (read once per session). It wins on conventions; code wins on facts.
 - `docs/DISCLAIMER.md` — session bootstrap messages (editable).
 - `tasks/` — file-based artifacts for dev workflow runs.
 - `docs-meta/runbook.md` — full operational details.

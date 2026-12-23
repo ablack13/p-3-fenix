@@ -26,7 +26,7 @@ If the first argument is `upgrade`, jump straight to "Upgrade mode" and skip the
 4. Check `docs/info.md`:
    - Missing → flag for first-time draft in Phase 4.
    - Present and customized → leave alone.
-   - Present but matches the template (still has `<one-line summary...>` placeholder) → flag for first-time draft.
+   - Still the template (its first blockquote contains `<one-line description>`) → flag for first-time draft.
 
 5. Check `tasks/` folder: missing → flag for creation in Phase 4.
 
@@ -38,7 +38,7 @@ If the first argument is `upgrade`, jump straight to "Upgrade mode" and skip the
 
 1. Print current state from Phase 0 detection.
 
-2. Read `docs/info.md` if customized (authoritative context).
+2. Read `docs/info.md` if customized. Code wins on facts (versions, modules, paths); `info.md` wins on conventions. List any fact in it that the code contradicts.
 
 3. Discover modules. Gradle: `bash .claude/hooks/fx-modules.sh` prints `module <path> <dir>` (respecting `projectDir`) and `composite <dir>` for `includeBuild`. If it exits 3, includes are computed: run `bash .claude/hooks/fx-gradle.sh projects` and use that list. Other build tools: read their project manifest. Don't directory-scan.
 
@@ -85,10 +85,9 @@ On approval, write everything approved, including the `git-workflow.md` lines an
 ### `docs/info.md`
 
 If flagged in Phase 0:
-1. Inspect: `settings.gradle.kts`, `gradle/libs.versions.toml`, `build.gradle.kts` files, root `README.md`.
-2. Draft `docs/info.md` matching the template structure.
-3. Save the version approved in Phase 2.
-4. Add to manifest: `{action: "create", path: "docs/info.md", phase: "init"}`.
+1. Draft it from the scan's facts, matching the template structure, with the project name in the title line.
+2. Save the version approved in Phase 2.
+3. Add to manifest: `{action: "create", path: "docs/info.md", phase: "init"}`.
 
 ### `CLAUDE.md` placeholders
 
