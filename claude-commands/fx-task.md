@@ -11,6 +11,12 @@ Two modes based on the first word:
 
 ## Mode 1 — `new <description>` (dev-team workflow, file-based)
 
+### Contract checks (apply to every agent)
+
+- Pass file paths, not pasted content. Don't re-read source code yourself.
+- After each agent check, cheaply: the reply starts with a `STATUS:` line; its file exists; the file's `status` matches; template sections that apply are filled; every plan item id is covered (log and review). If not, ask the same agent once to fix its output, then show the developer the problem.
+- **Code guard:** run `bash .claude/hooks/fx-snapshot.sh` before and after the architect and the tester. If the two outputs differ, that agent changed project code: stop and tell the developer.
+
 The task description is everything after `new`. Optional `briefs:<path>` (folder or file) attaches external context. The path can also be mentioned naturally in the description ("per 2105/spec.md", "see briefs/PM-1234/").
 
 ### Phase 0 — Create task folder
@@ -55,15 +61,10 @@ Never pass a per-call `model` or `effort` to any Fenix agent: it overrides the a
 Spawn the **`architect`** subagent via Task with `subagent_type=architect`. Pass:
 
 ```
-{
-  task_dir: "tasks/<task_id>/",
-  task: "<description>",
-  map_sections: [<matched map lines, verbatim>],
-  code_entry_points: [...],
-  module_scope: [...],
-  briefs: [...]
-}
+{ task_dir: "tasks/<task_id>/" }
 ```
+
+On a re-run add the developer's guidance.
 
 The architect writes to `tasks/<task_id>/architect-plan.md` and returns a brief summary.
 
@@ -91,27 +92,24 @@ Approve to proceed to implementation?
   4. Cancel — write outcome.md as cancelled, close task.
 ```
 
-On approve: update plan frontmatter `status: approved`. Update task.md `phase: worker`.
+On approve: update plan frontmatter `status: approved`. Then record the baseline once, before the first worker run:
+
+```bash
+BASE=$(git stash create); [ -n "$BASE" ] || BASE=$(git rev-parse HEAD); echo "$BASE"
+bash .claude/hooks/fx-snapshot.sh --untracked > tasks/<task_id>/base-untracked.txt
+```
+
+Write `base: <sha>` into task.md frontmatter and set `phase: worker`. All diffs use BASE plus untracked files that are new or changed since `base-untracked.txt`, excluding `tasks/`.
 
 ### Phase 3 — Implementation
 
-Spawn **`worker`** via Task with `subagent_type=worker`. Pass:
-
-```
-{
-  task_dir: "tasks/<task_id>/",
-  plan_path: "tasks/<task_id>/architect-plan.md",
-  map_sections: [...],
-  code_entry_points: [...],
-  briefs: [...]
-}
-```
+Spawn **`worker`** via Task with `subagent_type=worker`. Pass `task_dir` only.
 
 The worker writes `tasks/<task_id>/worker-log.md` and ends with its STATUS line.
 
 After worker completes:
 - Read worker-log.md.
-- If any items are `blocked`, surface immediately to developer.
+- If the status is not `complete`, surface the blockers. Never start the tester.
 - Otherwise, present pre-review gate:
 
 ```
@@ -134,19 +132,9 @@ On yes: update task.md `phase: tester`.
 
 ### Phase 4 — Review
 
-Spawn **`tester`** via Task with `subagent_type=tester`. Pass:
+Spawn **`tester`** via Task with `subagent_type=tester`. Pass `task_dir` only.
 
-```
-{
-  task_dir: "tasks/<task_id>/",
-  plan_path: "tasks/<task_id>/architect-plan.md",
-  log_path: "tasks/<task_id>/worker-log.md"
-}
-```
-
-The plan's `Patterns to follow` table carries the pattern sources — the tester reads them from the plan file.
-
-The tester writes to `tasks/<task_id>/tester-review.md`. Returns verdict and brief summary.
+The tester writes `tasks/<task_id>/tester-review.md` and ends with its STATUS line.
 
 Update task.md `phase: disposition`.
 

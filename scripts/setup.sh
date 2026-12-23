@@ -267,6 +267,7 @@ kit_source_for() {
   case "$rel" in
     .claude/agents/*)      printf '%s/claude-agents/%s' "$KIT_DIR" "${rel#.claude/agents/}" ;;
     .claude/commands/*)    printf '%s/claude-commands/%s' "$KIT_DIR" "${rel#.claude/commands/}" ;;
+    .claude/hooks/*)       printf '%s/claude-hooks/%s' "$KIT_DIR" "${rel#.claude/hooks/}" ;;
     .claude/rules/*)       printf '%s/templates/rules-%s' "$KIT_DIR" "${rel#.claude/rules/}" ;;
     docs-meta/runbook.md)  printf '%s/runbook.md' "$KIT_DIR" ;;
     docs-meta/templates/*) printf '%s/templates/%s' "$KIT_DIR" "${rel#docs-meta/templates/}" ;;
@@ -491,6 +492,7 @@ for dir in \
   "$REPO_ROOT/.claude/commands" \
   "$REPO_ROOT/.claude/agents" \
   "$REPO_ROOT/.claude/rules" \
+  "$REPO_ROOT/.claude/hooks" \
   "$REPO_ROOT/docs" \
   "$REPO_ROOT/docs-meta" \
   "$REPO_ROOT/docs-meta/templates" \
@@ -527,6 +529,10 @@ copy_if_missing "$KIT_DIR/claude-agents/worker.md"                  "$REPO_ROOT/
 copy_if_missing "$KIT_DIR/claude-agents/worker-rules.md"            "$REPO_ROOT/.claude/agents/worker-rules.md"
 copy_if_missing "$KIT_DIR/claude-agents/tester.md"                  "$REPO_ROOT/.claude/agents/tester.md"
 copy_if_missing "$KIT_DIR/claude-agents/tester-rules.md"            "$REPO_ROOT/.claude/agents/tester-rules.md"
+
+# --- workflow scripts ------------------------------------------------------
+
+copy_if_missing "$KIT_DIR/claude-hooks/fx-snapshot.sh"            "$REPO_ROOT/.claude/hooks/fx-snapshot.sh"
 
 # --- always-on rules -------------------------------------------------------
 #
