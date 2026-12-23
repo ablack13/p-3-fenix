@@ -163,9 +163,13 @@ Recommendation logic:
 - Verdict `pass` or `minor-issues` the developer can live with → recommend option 1.
 - Verdict `major-issues` or `blocked` → recommend option 2 unless developer disagrees.
 
-### Phase 6 — Outcome (always runs)
+### Fix loop
 
-After developer chose disposition:
+On `major-issues`, or a `blocked` worker, offer re-dispatch. Spawn the worker again with `task_dir` plus `tester-review.md` or the developer's answer: it keeps done items, appends to the log and may edit files named in findings. Then the tester checks the fixes and the whole Verification again. Count rounds in task.md `fix_rounds`; after 2, stop and ask the developer how to continue. Never close the task on your own.
+
+### Phase 6 — Outcome (only when the developer closes or cancels)
+
+After the developer chose close or cancel:
 
 1. Read `docs-meta/templates/outcome.md`. Write `tasks/<task_id>/outcome.md` filled with:
    - Final disposition.

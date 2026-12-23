@@ -3,14 +3,14 @@ task_id: <YYYYMMDD-HHMM-slug>
 agent: orchestrator
 created: <YYYY-MM-DD HH:MM>
 status: closed
-disposition: <accepted | re-dispatched | cancelled>
+disposition: <accepted | cancelled>
 ---
 
 # Outcome: <one-line task summary>
 
 ## Final disposition
 
-<accepted clean | accepted with findings | re-dispatched | cancelled>
+<accepted clean | accepted with findings | cancelled>
 
 ## Summary
 
@@ -23,7 +23,7 @@ disposition: <accepted | re-dispatched | cancelled>
 
 ## Files changed (final)
 
-<copied from worker-log.md "Files actually touched" — the canonical list>
+<copied from worker-log.md "Files changed">
 
 ## Findings disposition
 

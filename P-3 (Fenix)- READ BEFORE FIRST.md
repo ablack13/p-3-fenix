@@ -95,7 +95,7 @@ File-based dev-team workflow. A small change (1–2 files, no public API, `expec
 3. **Architecture** — `architect` writes `architect-plan.md`. Approval gate.
 4. **Implementation** — `worker` builds, tests and writes `worker-log.md`. Pre-review gate.
 5. **Review** — `tester` writes `tester-review.md`. Verdict: pass / minor-issues / major-issues / blocked.
-6. **Disposition + outcome** — human chooses: close / re-dispatch worker / cancel. `outcome.md` written. If the task changed repo structure, the close prints a **map-refresh hint** (`run /fx-init`).
+6. **Disposition + outcome** — human chooses: close / re-dispatch worker / cancel. Re-dispatch loops worker → tester (2 rounds, then it asks again). `outcome.md` is written when you close or cancel. If the task changed repo structure, the close prints a **map-refresh hint** (`run /fx-init`).
 
 All artifacts persist in the task folder. Chat output is brief pointers to files.
 
