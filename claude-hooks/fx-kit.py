@@ -241,8 +241,8 @@ def sections(s):
     return out
 
 
-def strip_old_sections(repo, live, old_template):
-    """Drop sections that are still exactly what an old kit wrote."""
+def strip_old_sections(repo, live, old_template, drop=False):
+    """Drop sections that are still exactly what an old kit wrote, and edited ones when asked."""
     name = os.path.basename(repo.root)
     old = {}
     for sec in sections(old_template.replace("{{PROJECT_NAME}}", name))[1:]:
@@ -260,9 +260,40 @@ def strip_old_sections(repo, live, old_template):
         if i == 0:
             sec = re.sub(r"^> P-3 \(Fenix\) v[34]\.[^\n]*\n", "", sec, flags=re.M)
         elif is_managed and head in old:
+            if drop:
+                repo.note("CLAUDE.md: removed your edited '%s' (backed up)" % head)
+                continue
             repo.note("CLAUDE.md: you edited '%s'; kept it, check it against the Fenix block" % head)
         kept.append(sec)
     return "".join(kept)
+
+
+def claude_questions(repo, old_template, choices):
+    """What a migration would add to or keep in CLAUDE.md that only the developer can judge."""
+    path, pre = repo.p("CLAUDE.md"), repo.p(BACKUP + "/CLAUDE.md")
+    live = text(path) if os.path.isfile(path) else ""
+    if block_span(live):
+        return []  # already merged
+    out = []
+    old = text(pre).strip() if os.path.isfile(pre) else ""
+    if old and old not in live and RESTORED not in live and not choices["old_claude"]:
+        refs = sorted(set(re.findall(r"(?<![\w/.-])(?:[\w.-]+/)+[\w.-]+\.md\b", old)))
+        gone = [r for r in refs if not os.path.exists(repo.p(r))]
+        out.append("%s/CLAUDE.md (%d lines) is your text from before Fenix. It may be out of date%s.\n"
+                   "    --old-claude keep  add it to CLAUDE.md\n"
+                   "    --old-claude skip  leave it in the backup folder"
+                   % (BACKUP, len(old.splitlines()),
+                      "; %d of the %d files it names are missing, e.g. %s" % (len(gone), len(refs), gone[0])
+                      if gone else ""))
+    if live and not choices["old_sections"]:
+        probe = Repo(repo.root)
+        strip_old_sections(probe, live, old_template)
+        edited = [m.group(1) for m in (re.search(r"you edited '(.*)'", n) for n in probe.notes) if m]
+        if edited:
+            out.append("CLAUDE.md has old Fenix sections that you edited: %s. The new Fenix block covers the same.\n"
+                       "    --old-sections keep  keep them next to the block\n"
+                       "    --old-sections drop  remove them (CLAUDE.md is backed up first)" % ", ".join(edited))
+    return out
 
 
 def claude_target(repo):
@@ -272,7 +303,7 @@ def claude_target(repo):
     return real if os.path.islink(path) and not real.startswith("..") else "CLAUDE.md"
 
 
-def merge_claude_md(repo, kit, old_template=None, restored=None):
+def merge_claude_md(repo, kit, old_template=None, restored=None, drop=False):
     full, block, map_section = template_parts(repo, kit)
     path = repo.p("CLAUDE.md")
     if not os.path.isfile(path):
@@ -285,7 +316,7 @@ def merge_claude_md(repo, kit, old_template=None, restored=None):
             out = live[:span[0]] + agents_import(repo, block, outside) + live[span[1]:]
         else:
             if old_template is not None:
-                live = strip_old_sections(repo, live, old_template)
+                live = strip_old_sections(repo, live, old_template, drop)
             block = agents_import(repo, block, live)
             at = live.find("\n## Repo map")
             if at >= 0:
@@ -451,12 +482,21 @@ def install(repo, kit, choices):
     open_clashes = [c for c in clashes
                     if c not in choices["skip"] and c not in choices["replace"]
                     and not choices["skip_all"] and not choices["replace_all"]]
+    questions = []
+    if mode == "migrate":
+        old_template = text(os.path.join(kit, "scripts/legacy/CLAUDE-%s.md" % old_version))
+        questions = claude_questions(repo, old_template, choices)
     if open_clashes:
         print("Your files clash with Fenix files. Nothing changed:")
         for c in open_clashes:
             print("  " + c)
         print("Run again with --skip <path> (keep yours) or --replace <path> (back yours up),\n"
               "or --skip-all / --replace-all.")
+    if questions:
+        print("CLAUDE.md needs your decision. Nothing changed:")
+        for q in questions:
+            print("  " + q)
+    if open_clashes or questions:
         sys.exit(3)
     if os.path.isfile(repo.p("CLAUDE.md")):
         block_span(text(repo.p("CLAUDE.md")))
@@ -513,7 +553,7 @@ def install(repo, kit, choices):
         repo.remove(rel)
 
     if mode == "migrate":
-        migrate(repo, kit, old_version, manifest, originals, new)
+        migrate(repo, kit, old_version, manifest, originals, new, choices)
     else:
         merge_claude_md(repo, kit)
     seed(repo, kit)
@@ -550,7 +590,7 @@ def seed(repo, kit):
         repo.write("tasks/.gitkeep", b"", 0o644)
 
 
-def migrate(repo, kit, old_version, manifest, originals, new):
+def migrate(repo, kit, old_version, manifest, originals, new, choices):
     if old_version == "3.2.0":
         sweep_docs(repo, manifest)
     if old_version == "3.2.0":
@@ -568,8 +608,11 @@ def migrate(repo, kit, old_version, manifest, originals, new):
         repo.note("your 3.2.0 CLAUDE.md is in %s/4.0.0-upgrade/; copy back anything you miss" % BACKUP)
     pre = repo.p(BACKUP + "/CLAUDE.md")
     old_template = os.path.join(kit, "scripts/legacy/CLAUDE-%s.md" % old_version)
+    keep = os.path.isfile(pre) and choices["old_claude"] != "skip"
+    if os.path.isfile(pre) and not keep:
+        repo.note("your pre-Fenix CLAUDE.md was not added; it stays in %s/CLAUDE.md" % BACKUP)
     merge_claude_md(repo, kit, old_template=text(old_template),
-                    restored=text(pre) if os.path.isfile(pre) else None)
+                    restored=text(pre) if keep else None, drop=choices["old_sections"] == "drop")
     for d in (".claude/commands", ".claude/agents", "docs-meta/templates"):
         repo.prune(d)
 
@@ -824,6 +867,8 @@ def main():
     ap.add_argument("--skip-all", action="store_true")
     ap.add_argument("--replace-all", action="store_true")
     ap.add_argument("--without-backup", action="store_true")
+    ap.add_argument("--old-claude", choices=("keep", "skip"))
+    ap.add_argument("--old-sections", choices=("keep", "drop"))
     ap.add_argument("--apply", action="store_true")
     ap.add_argument("--remove", action="append", default=[])
     a = ap.parse_args()
@@ -840,7 +885,8 @@ def main():
         if a.command == "install":
             install(repo, os.path.abspath(a.kit), {"skip": set(a.skip), "replace": set(a.replace),
                                                   "skip_all": a.skip_all, "replace_all": a.replace_all,
-                                                  "without_backup": a.without_backup})
+                                                  "without_backup": a.without_backup,
+                                                  "old_claude": a.old_claude, "old_sections": a.old_sections})
         elif a.command == "status":
             status(repo)
         else:

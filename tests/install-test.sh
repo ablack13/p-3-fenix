@@ -26,9 +26,13 @@ KIT="$W/src/dist/p3-fenix-$VER"
 for t in 3.2.0 4.0.0; do mkdir -p "$W/old"; git -C "$SRC" archive --prefix="p3-fenix-$t/" "refs/tags/$t" | tar -x -C "$W/old"; done
 
 newrepo() { local d="$W/r/$1"; rm -rf "$d"; mkdir -p "$d"; (cd "$d" && git init -q && echo code > App.kt && git add -A && g commit -qm init); echo "$d"; }
-install() { local d="$1"; shift; (cd "$d" && /bin/bash "$KIT/scripts/setup.sh" "$@" >"$W/last.log" 2>&1); }
+KEEP=(--old-claude keep --old-sections keep)   # answers to the migration questions
+install() { local d="$1"; shift; (cd "$d" && /bin/bash "$KIT/scripts/setup.sh" "${KEEP[@]}" "$@" >"$W/last.log" 2>&1); }
+ask()     { local d="$1"; shift; (cd "$d" && /bin/bash "$KIT/scripts/setup.sh" "$@" >"$W/last.log" 2>&1); }
 old()     { (cd "$2" && /bin/bash "$W/old/p3-fenix-$1/scripts/setup.sh" >"$W/old.log" 2>&1) || bad "old $1 setup failed"; }
 kitcmd()  { (cd "$1" && shift && python3 -I .claude/hooks/fx-kit.py "$@" >"$W/last.log" 2>&1); }
+
+unchanged() { local d="$1"; shift; tree "$d" > "$W/a"; nocheck "should refuse: $*" "$@"; tree "$d" > "$W/b"; check "refused but changed: $*" cmp "$W/a" "$W/b"; }
 
 # --- fresh ------------------------------------------------------------------
 echo "== fresh: empty repo"
@@ -154,7 +158,7 @@ for v in 3.2.0 4.0.0; do
     n=0
     while :; do
       d="$W/r/int"; rm -rf "$d"; cp -R "$base" "$d"
-      if (cd "$d" && FENIX_FAIL_AFTER=$n /bin/bash "$KIT/scripts/setup.sh" >"$W/int.log" 2>&1); then break; fi
+      if (cd "$d" && FENIX_FAIL_AFTER=$n /bin/bash "$KIT/scripts/setup.sh" "${KEEP[@]}" >"$W/int.log" 2>&1); then break; fi
       grep -q FENIX_FAIL_AFTER "$W/int.log" || { bad "step $n: unexpected failure"; tail -5 "$W/int.log"; break; }
       if [[ $manifest == gone ]]; then
         # no manifest left to read: must still finish, or change nothing and say so
@@ -181,6 +185,27 @@ for v in 3.2.0 4.0.0; do
     check "original text live without manifest" has "$d/CLAUDE.md" ORIGINAL-CLAUDE
   done
 done
+echo "== migration asks about old CLAUDE.md text"
+prepare 4.0.0 ask 1; d="$W/r/ask"
+printf '\nRead shared-documentation/gone.md first. OLD-ONLY\n' >> "$d/_claude_backup/CLAUDE.md"
+awk '{print} /^## Context system/{print "\nEDIT-SECTION"}' "$d/CLAUDE.md" > "$W/c" && cp "$W/c" "$d/CLAUDE.md"
+unchanged "$d" ask "$d"
+check "asks about old text" has "$W/last.log" "--old-claude keep"
+check "names a missing file" has "$W/last.log" "shared-documentation/gone.md"
+check "asks about edited sections" has "$W/last.log" "## Context system"
+unchanged "$d" ask "$d" --old-claude skip
+nocheck "answered question not repeated" has "$W/last.log" "--old-claude keep"
+cp -R "$d" "$W/r/ask-keep"
+check "skip and drop" ask "$d" --old-claude skip --old-sections drop
+nocheck "old text not added" has "$d/CLAUDE.md" OLD-ONLY
+check "old text still backed up" has "$d/_claude_backup/CLAUDE.md" OLD-ONLY
+nocheck "edited section removed" has "$d/CLAUDE.md" EDIT-SECTION
+check "removed section recoverable" has "$d/_claude_backup/$VER-upgrade/CLAUDE.md" EDIT-SECTION
+check "own notes kept" has "$d/CLAUDE.md" EDIT-CLAUDE
+d="$W/r/ask-keep"; check "keep both" ask "$d" --old-claude keep --old-sections keep
+check "old text added" has "$d/CLAUDE.md" OLD-ONLY
+check "edited section kept" has "$d/CLAUDE.md" EDIT-SECTION
+
 echo "== unknown install"
 d=$(newrepo unknown); mkdir -p "$d/.claude/commands"; echo x > "$d/.claude/commands/fx-task.md"; echo '{' > "$d/.fenix-manifest.json"
 tree "$d" > "$W/a"; nocheck "refuses" install "$d"; tree "$d" > "$W/b"; check "nothing changed" cmp "$W/a" "$W/b"
@@ -273,7 +298,7 @@ chmod +x "$W/bin/curl"
 URL=https://raw.githubusercontent.com/ablack13/p-3-fenix/main/scripts/install-online.sh
 for form in latest pinned; do
   prepare 4.0.0 "online-$form" 1; d="$W/r/online-$form"
-  if [[ $form == latest ]]; then cmd="curl -fsSL $URL | bash"; else cmd="FENIX_VERSION=$VER bash -c \"\$(curl -fsSL $URL)\""; fi
+  if [[ $form == latest ]]; then cmd="curl -fsSL $URL | bash -s -- ${KEEP[*]}"; else cmd="FENIX_VERSION=$VER bash -c \"\$(curl -fsSL $URL)\" x ${KEEP[*]}"; fi
   check "online upgrade ($form)" bash -c "cd '$d' && export PATH='$W/bin':\$PATH && $cmd"
   survive "$d" 4.0.0 1
 done
@@ -281,7 +306,6 @@ done
 # --- review findings ----------------------------------------------------------
 ins() { python3 -c 'import sys;f,m,t=sys.argv[1:];L=open(f).read().split("\n");i=next(i for i,l in enumerate(L) if m in l);L.insert(i,t);open(f,"w").write("\n".join(L))' "$@"; }
 same() { tree "$1" > "$W/a"; shift; "$@"; }
-unchanged() { local d="$1"; shift; tree "$d" > "$W/a"; nocheck "should refuse: $*" "$@"; tree "$d" > "$W/b"; check "refused but changed: $*" cmp "$W/a" "$W/b"; }
 
 echo "== uninstall never loses CLAUDE.md text"
 d=$(newrepo u1); install "$d"; printf '\n## Never push to main\n' >> "$d/CLAUDE.md"; kitcmd "$d" uninstall --apply

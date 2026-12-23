@@ -183,7 +183,7 @@ Wait for explicit approval.
 set -o pipefail; curl -fsSL https://raw.githubusercontent.com/ablack13/p-3-fenix/main/scripts/install-online.sh | FENIX_VERSION=<target> bash
 ```
 
-If it lists clashing files (exit 3, nothing changed), ask per file and re-run with `bash -s -- --skip <path>` or `--replace <path>`. If it says a backup folder is not in this checkout, show that message and stop: the developer decides where to run it. On any other failure show the last 20 lines; running it again is safe.
+If it lists clashing files (exit 3, nothing changed), ask per file and re-run with `bash -s -- --skip <path>` or `--replace <path>`. If it says `CLAUDE.md needs your decision` (same exit 3), show those lines, ask the developer each question and re-run with their `--old-claude` / `--old-sections` flags; never choose for them. If it says a backup folder is not in this checkout, show that message and stop: the developer decides where to run it. On any other failure show the last 20 lines; running it again is safe.
 
 ### Phase D — Report
 

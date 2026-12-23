@@ -125,6 +125,7 @@ Entry points: `/fx-init upgrade [version]`, `install-online.sh`, or `scripts/set
 - Adds Fenix files next to yours. Your settings, hooks, skills, commands and agents stay active.
 - Keeps your `CLAUDE.md` and adds one `FENIX:BEGIN … FENIX:END` block plus the map section; imports `AGENTS.md` if you have one.
 - If a file of yours has the same path as a Fenix file (or an agent the same name), it stops before writing anything. Re-run with `--skip <path>`, `--replace <path>`, `--skip-all` or `--replace-all`.
+- Upgrading from 3.2.0 or 4.0.0 also stops to ask about `CLAUDE.md`: `--old-claude keep|skip` (add your pre-Fenix text back, or leave it in `_claude_backup/`) and `--old-sections keep|drop` (old Fenix sections you edited).
 - Writes `docs-meta/fenix-files.txt`: the version and a hash per kit file. Nothing edits it.
 
 **Upgrade**

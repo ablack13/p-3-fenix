@@ -4,6 +4,7 @@
 #
 # Usage:
 #   ./scripts/setup.sh [kit.zip] [--skip PATH | --replace PATH | --skip-all | --replace-all]
+#                      [--old-claude keep|skip] [--old-sections keep|drop]
 #
 # Run from your repo root. Adds Fenix files next to yours; see
 # claude-hooks/fx-kit.py for the rules. Safe to re-run.
