@@ -209,7 +209,7 @@ Silent for normal tasks. Use `/fx-task <description>` to see the navigation deci
 
 ## The repo map — how it works
 
-- `/fx-init` discovers modules from the project manifest (`settings.gradle.kts` or equivalent — never a directory scan) and dispatches ONE repo-scan subagent to draft the four sections.
+- `/fx-init` discovers modules from the project manifest (`settings.gradle.kts` or equivalent — never a directory scan) and dispatches ONE scan subagent to draft the four sections.
 - You review the full map text before it's written. It replaces only the span between `<!-- FENIX:MAP:START -->` and `<!-- FENIX:MAP:END -->`.
 - Budget ~120 map lines; `CLAUDE.md` under ~200 total. A growing map is absorbing documentation — push detail back into code or a scoped rules file.
 - The map is a **hint, not truth**: agents confirm its claims against the code it points to. On mismatch, code wins and the task flags "map stale — run `/fx-init`".
