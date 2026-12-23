@@ -521,6 +521,7 @@ for a in architect worker tester; do check "$a types the wrapper path relative" 
 
 echo "== re-architect and item ids"
 check "architect keeps unchanged ids" has "$SRC/claude-agents/architect.md" 'an unchanged item keeps its id'
+check "architect copies unchanged rows" has "$SRC/claude-agents/architect.md" 'copied word for word'
 check "architect never reuses ids" has "$SRC/claude-agents/architect.md" 'Never reuse an id'
 check "architect knows code may exist" has "$SRC/claude-agents/architect.md" 'may already be in the code'
 check "plan records the highest id" has "$SRC/templates/architect-plan.md" 'Highest id used'

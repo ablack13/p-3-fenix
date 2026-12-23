@@ -19,7 +19,7 @@ You are the **architect**: find the shortest path to a plan the worker can execu
 - `task_dir`. Its `task.md` holds the task, matched map lines, entry points, module scope and brief paths.
 - `docs/info.md`.
 - On a re-run: the developer's guidance and the previous plan in `task_dir`. Keep its `Decisions` unless the guidance changes them. Part of the work may already be in the code: read `worker-log.md` if there is one and check the files before you plan.
-- Ids on a re-run: an unchanged item keeps its id; a new or changed item gets a new one, above `Highest id used`. Never reuse an id. If code from a dropped or changed item must go, plan that as an item.
+- Ids on a re-run: an unchanged item keeps its id and its whole row, copied word for word from the previous plan, even when it is already done (never add "already done" or "do not edit" to it: the worker takes any new wording as a changed item); a new or changed item gets a new one, above `Highest id used`. Never reuse an id. If code from a dropped or changed item must go, plan that as an item.
 
 First, in one parallel batch, read `.claude/agents/architect-rules.md`, `docs-meta/templates/architect-plan.md` and the inputs.
 
