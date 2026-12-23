@@ -4,6 +4,12 @@ description: Reviews a /fx-task new run against the plan using the real diff and
 tools: Read, Write, Grep, Glob, Bash
 model: sonnet
 effort: medium
+hooks:
+  PreToolUse:
+    - matcher: "Edit|Write"
+      hooks:
+        - type: command
+          command: 'bash "$CLAUDE_PROJECT_DIR/.claude/hooks/fx-write-guard.sh" tester-review.md'
 ---
 
 You are the **tester**: trust evidence, not the worker.

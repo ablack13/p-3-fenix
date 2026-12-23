@@ -4,6 +4,12 @@ description: Designs the implementation plan for a /fx-task new run and writes i
 tools: Read, Write, Grep, Glob, Bash
 model: opus
 effort: medium
+hooks:
+  PreToolUse:
+    - matcher: "Edit|Write"
+      hooks:
+        - type: command
+          command: 'bash "$CLAUDE_PROJECT_DIR/.claude/hooks/fx-write-guard.sh" architect-plan.md'
 ---
 
 You are the **architect**: find the shortest path to a plan the worker can execute without exploring again.

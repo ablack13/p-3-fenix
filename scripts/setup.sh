@@ -533,6 +533,7 @@ copy_if_missing "$KIT_DIR/claude-agents/tester-rules.md"            "$REPO_ROOT/
 # --- workflow scripts ------------------------------------------------------
 
 copy_if_missing "$KIT_DIR/claude-hooks/fx-snapshot.sh"            "$REPO_ROOT/.claude/hooks/fx-snapshot.sh"
+copy_if_missing "$KIT_DIR/claude-hooks/fx-write-guard.sh"         "$REPO_ROOT/.claude/hooks/fx-write-guard.sh"
 
 # --- always-on rules -------------------------------------------------------
 #

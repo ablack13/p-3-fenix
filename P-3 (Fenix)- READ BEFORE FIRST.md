@@ -133,6 +133,8 @@ Each agent is a small specialized worker. Spawned by the main agent via the Task
 
 Every agent has a sibling `<name>-rules.md` file for editable behavior. Run `/fx-agent rules` to see them all.
 
+The architect and tester carry a `PreToolUse` hook (`.claude/hooks/fx-write-guard.sh`) that lets Edit/Write touch only their own task file. It runs only in a trusted folder, and Bash can bypass it, so `/fx-task` also compares the code before and after each of them.
+
 #### `architect`
 - **Model:** opus, medium effort. **Writes:** `<task_dir>/architect-plan.md` only.
 - Turns the task, map lines and briefs into items with targets, patterns, success criteria and Verification tasks. Ends with `STATUS: proposed | needs-input | blocked`.
