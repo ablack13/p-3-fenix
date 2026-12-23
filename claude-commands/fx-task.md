@@ -162,7 +162,7 @@ On `major-issues`, or a `blocked` worker, offer re-dispatch.
 - **Record the answer first:** write what the developer decided into the plan under `Decisions`. The worker and the tester both work from the plan, so an answer kept only in chat looks like scope creep to the tester.
 - **Re-architect first** when the answer changes items, scope, public API, dependencies or schema, or when the plan itself was wrong: offer it. Pass the answer as guidance, then show the approval gate again. The recorded `base` stays.
 
-To re-dispatch, set `phase: worker`, then spawn the worker again with `task_dir` plus `tester-review.md` if there is one: it keeps done items, appends to the log and may edit files named in findings. Then set `phase: tester`; the tester checks the fixes and the whole Verification again. Count rounds in task.md `fix_rounds`; after 2, stop and ask the developer how to continue. If a `sonnet` worker has been `blocked` or drawn `major-issues` twice (first run included), suggest `opus` for the next round; on yes, update the plan's `Worker:` line. Never close the task on your own.
+To re-dispatch, set `phase: worker`, then spawn the worker again with `task_dir` plus `tester-review.md` if there is one: it keeps items that are done and unchanged, appends to the log and may edit files named in findings. Then set `phase: tester`; the tester checks the fixes and the whole Verification again. Count rounds in task.md `fix_rounds`; after 2, stop and ask the developer how to continue. If a `sonnet` worker has been `blocked` or drawn `major-issues` twice (first run included), suggest `opus` for the next round; on yes, update the plan's `Worker:` line. Never close the task on your own.
 
 ### Phase 6 — Outcome (only when the developer closes or cancels)
 
@@ -209,7 +209,7 @@ Read `tasks/<id>/task.md`. If it is closed or missing, say so and stop. Otherwis
 | `created` | navigation |
 | `architect` | architect |
 | `approval` | approval gate |
-| `worker` | worker (keeps done items). If the task or its log is `blocked`, ask the developer for the answer first and handle it as in the Fix loop |
+| `worker` | worker (keeps items that are done and unchanged). If the task or its log is `blocked`, ask the developer for the answer first and handle it as in the Fix loop |
 | `tester` | tester |
 | `disposition` | disposition prompt |
 

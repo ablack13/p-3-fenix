@@ -502,6 +502,15 @@ check "architect keeps empty sections" has "$SRC/claude-agents/architect.md" 'wr
 
 for a in architect worker tester; do check "$a types the wrapper path relative" has "$SRC/claude-agents/$a.md" 'no absolute path'; done
 
+echo "== re-architect and item ids"
+check "architect keeps unchanged ids" has "$SRC/claude-agents/architect.md" 'an unchanged item keeps its id'
+check "architect never reuses ids" has "$SRC/claude-agents/architect.md" 'Never reuse an id'
+check "architect knows code may exist" has "$SRC/claude-agents/architect.md" 'may already be in the code'
+check "plan records the highest id" has "$SRC/templates/architect-plan.md" 'Highest id used'
+check "log records the plan row" has "$SRC/templates/worker-log.md" 'Plan row'
+check "worker skips only unchanged done items" has "$SRC/claude-agents/worker.md" 'AND its row is unchanged'
+nocheck "fx-task still skips by id alone" grep -qE 'keeps done items' "$SRC/claude-commands/fx-task.md"
+
 echo "== KMP checks allowed, rewriting and publishing refused"
 for t in linkDebugFrameworkIosArm64 :shared:linkReleaseFrameworkIosSimulatorArm64 detekt :app:lintDebug lint lintRelease ktlintCheck verifySqlDelightMigration :db:verifyCommonMainDatabaseMigration; do check "allows $t" gw "$t"; done
 for t in lintFix lintFixDebug updateLintBaseline updateLintBaselineDebug detektBaseline ktlintFormat lintFormat lintPublish linkDebugExecutableMacosArm64 verifyPaparazziDebug publishFrameworkToMaven installDist connectedDebugAndroidTest deviceCheck; do nocheck "refuses $t" gw "$t"; done

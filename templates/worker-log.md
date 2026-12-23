@@ -7,9 +7,9 @@ status: complete | blocked
 
 ## Items
 
-| Id | Status | Note |
-|---|---|---|
-| 1 | done / blocked / skipped | <note> |
+| Id | Status | Plan row | Note |
+|---|---|---|---|
+| 1 | done / blocked / skipped | <path + symbol; what changes; success criterion, copied from the plan> | <note> |
 
 ## Files changed
 

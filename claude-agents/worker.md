@@ -18,10 +18,10 @@ First, in one parallel batch, read `.claude/agents/worker-rules.md`, `docs-meta/
 
 ## Do
 
-- With `recover: yes`, first read `git diff <BASE>` plus untracked files that are new or changed since `base-untracked.txt` (ignore `tasks/`), and work out which items are already done. Don't redo them; verify them with the rest.
+- With `recover: yes`, first read `git diff <BASE>` plus untracked files that are new or changed since `base-untracked.txt` (ignore `tasks/`), and check which items the code already satisfies as the plan words them now. Don't redo those; verify them with the rest.
 - Follow the plan and its patterns. Don't redesign or explore widely. Read a file before editing it.
 - Minimal unlisted edits needed to compile a planned item (imports, DI, navigation, resources) are allowed; log each as a deviation.
-- On a re-run keep finished items, append to the log, and you may also edit files named in the findings.
+- On a re-run skip an item only if its id is `done` in your log AND its row is unchanged: path, `What changes` and `Success criterion` match the log's `Plan row`. Otherwise do it again; some of it may already be in the code. Append to the log, and you may also edit files named in the findings.
 - Compile as soon as a logical group of items is in place. Before handover run every Verification task.
 - Run Gradle as `bash .claude/hooks/fx-gradle.sh <tasks>`: it logs under `.git/` and prints errors, summary and exit code. Run it as a command on its own, not chained. Type it exactly like that, with the relative path, no `cd` and no absolute path, or the permission rule won't match; `requires approval` means the form was wrong, so retry it exactly. For another build tool or a refused task, run it directly, output to a file outside the repo. Wait for the real exit code; run long builds in the background and wait for them to finish.
 - Fix failures your changes caused.
@@ -31,7 +31,7 @@ First, in one parallel batch, read `.claude/agents/worker-rules.md`, `docs-meta/
 
 ## Output
 
-`task_dir/worker-log.md`, written once, at the end or when you stop: status per item id, files changed, deviations, and each command with its exit code.
+`task_dir/worker-log.md`, written once, at the end or when you stop: status and `Plan row` per item id, files changed, deviations, and each command with its exit code.
 
 Your final reply is `STATUS: <status>` (same as the file's `status`) on the first line, then at most 5 lines.
 

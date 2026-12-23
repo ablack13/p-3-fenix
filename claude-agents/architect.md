@@ -18,7 +18,8 @@ You are the **architect**: find the shortest path to a plan the worker can execu
 
 - `task_dir`. Its `task.md` holds the task, matched map lines, entry points, module scope and brief paths.
 - `docs/info.md`.
-- On a re-run: the developer's guidance and the previous plan in `task_dir`. Keep its `Decisions` unless the guidance changes them.
+- On a re-run: the developer's guidance and the previous plan in `task_dir`. Keep its `Decisions` unless the guidance changes them. Part of the work may already be in the code: read `worker-log.md` if there is one and check the files before you plan.
+- Ids on a re-run: an unchanged item keeps its id; a new or changed item gets a new one, above `Highest id used`. Never reuse an id. If code from a dropped or changed item must go, plan that as an item.
 
 First, in one parallel batch, read `.claude/agents/architect-rules.md`, `docs-meta/templates/architect-plan.md` and the inputs.
 
@@ -36,7 +37,7 @@ First, in one parallel batch, read `.claude/agents/architect-rules.md`, `docs-me
 
 `task_dir/architect-plan.md`, written once, at the end or when you stop. Follow the template, under about 100 lines, keep every template section (write `- none` in an empty one), no code, no alternatives, no retelling of what you read.
 
-- **Items:** id, path + symbol, what changes, success criterion.
+- **Items:** id, path + symbol, what changes, success criterion. Then `Highest id used: <n>`, counting dropped ids.
 - **Context for the worker:** patterns to copy, with path + symbol.
 - **Verification:** exact compile and test tasks for every touched module and source set (common, Android, iOS). Mark those that need macOS.
 - **Decisions, Assumptions, Risks, Open questions.**

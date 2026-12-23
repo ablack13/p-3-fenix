@@ -13,6 +13,8 @@ Worker: sonnet | opus — <short reason>
 |---|---|---|---|---|
 | 1 | create / modify / delete | `<path>` `<symbol>` | <change> | <check> |
 
+Highest id used: <n>
+
 ## Context for the worker
 
 - <pattern>: `<path>` `<symbol>`
