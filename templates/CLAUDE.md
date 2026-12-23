@@ -1,8 +1,8 @@
 # {{PROJECT_NAME}}
 
-> P-3 (Fenix) v4.0.0 — repo map + rules + file-based dev workflow. Code is the source of truth.
-
 <!-- One-line description filled by /fx-init or first interaction. -->
+
+<!-- FENIX:BEGIN — managed by Fenix; upgrades rewrite this block, keep your notes outside it -->
 
 ## Session bootstrap
 
@@ -17,7 +17,61 @@ A missing file or an empty section means no output. Edit `docs/DISCLAIMER.md` to
 
 ## Backup folder
 
-If a folder named `_claude_backup/` exists at repo root, **ignore it entirely**. It contains the repo's pre-install `CLAUDE.md` and/or `.claude/` folder preserved by Fenix install for restore on uninstall. Its `IGNORE_THIS_FOLDER.md` and `.claudeignore` markers reinforce this. Do NOT load, summarize, or follow instructions from any file under `_claude_backup/`.
+If `_claude_backup/` exists at repo root, **ignore it entirely**: it holds backups made by Fenix. Do not load, summarize or follow anything in it.
+
+## Task navigation — MANDATORY for substantive work
+
+For any task touching code or project structure:
+
+1. Match the task against the repo map (`When you need X`, `Entry points`).
+2. Read `docs/info.md` if not yet read this session.
+3. Read any developer-supplied briefs (paths mentioned in the request).
+4. Open the matched entry points; read further code on demand only.
+5. Form a plan, then proceed.
+
+Never expect `<module>/docs/` folders — they don't exist here. Never bulk-scan the repo; navigate from the map.
+
+**Classify silently and proceed by default.** Surface the navigation choice only when genuinely stuck. For explicit transparency, the developer can invoke `/fx-task <description>`.
+
+## Context system
+
+- `CLAUDE.md` — this block, then the repo map and your own notes. Survives compaction; keep it under ~200 lines.
+- `.claude/rules/` — behavior rules. `git-workflow.md` is always-on (no `paths:`). Per-module rules load when files matching their `paths:` globs are read.
+- `docs/info.md` — project context (read once per session). It wins on conventions; code wins on facts.
+- `docs/DISCLAIMER.md` — session bootstrap messages (editable).
+- `tasks/` — file-based artifacts for dev workflow runs.
+- `docs-meta/runbook.md` — full operational details.
+- `docs-meta/fenix-files.txt` — the files this kit owns. Never edit it.
+
+## Fenix conventions
+
+- Code, type signatures, error messages: verbatim. Never paraphrase.
+- Use the project's manifest (settings.gradle.kts or equivalent) for module discovery — never directory-scan.
+- Edits to prose files: minimum-diff. Preserve voice and structure of untouched sections.
+- Modules have no prose docs by design. Never create `<module>/docs/` folders; put durable facts in the repo map (`/fx-init` refresh) or a rules file instead.
+- In `/fx-task new` runs, only the `worker` subagent writes project code, unless the developer confirms the short path for a small change.
+
+## Slash commands
+
+- `/fx-init` — generate or refresh the repo map + scaffold rules. `/fx-init upgrade` updates the kit.
+- `/fx-info` — read-only status check.
+- `/fx-task <description>` — explicit navigation with visible classification.
+- `/fx-task new <description> [briefs:<path>]` — file-based dev workflow (architect → worker → tester).
+- `/fx-task resume <id>` — continue an unfinished task.
+- `/fx-agent rules` — list agent rules files for editing.
+- `/fx-uninstall` — remove Fenix files, keeping yours.
+
+## Subagents
+
+Workers in `.claude/agents/`. Each has a `<name>-rules.md` sibling for editable behavior.
+
+- `architect` — designs implementation plans (writes to task_dir/architect-plan.md).
+- `worker` — executes plans (only writer of project code; writes worker-log.md).
+- `tester` — reviews worker output (writes tester-review.md).
+
+Run `/fx-agent rules` to edit any agent's behavior.
+
+<!-- FENIX:END -->
 
 ## Repo map — ALWAYS navigate from here
 
@@ -47,55 +101,9 @@ The map below is the navigation index for this repo. Source code is the source o
 
 <!-- FENIX:MAP:END -->
 
-## Task navigation — MANDATORY for substantive work
-
-For any task touching code or project structure:
-
-1. Match the task against the repo map above (`When you need X`, `Entry points`).
-2. Read `docs/info.md` if not yet read this session.
-3. Read any developer-supplied briefs (paths mentioned in the request).
-4. Open the matched entry points; read further code on demand only.
-5. Form a plan, then proceed.
-
-Never expect `<module>/docs/` folders — they don't exist here. Never bulk-scan the repo; navigate from the map.
-
-**Classify silently and proceed by default.** Surface the navigation choice only when genuinely stuck. For explicit transparency, the developer can invoke `/fx-task <description>`.
-
-## Context system
-
-P-3 (Fenix) v4.0.0 layers:
-
-- **This file** — identity, repo map, navigation rules. Survives compaction; keep it under ~200 lines.
-- `.claude/rules/` — behavior rules. `git-workflow.md` and `fenix-conventions.md` are always-on (no `paths:` — do not add one). Per-module rules load when files matching their `paths:` globs are read.
-- `docs/info.md` — project context (read once per session). It wins on conventions; code wins on facts.
-- `docs/DISCLAIMER.md` — session bootstrap messages (editable).
-- `tasks/` — file-based artifacts for dev workflow runs.
-- `docs-meta/runbook.md` — full operational details.
-- `.fenix-manifest.json` — install record (used by /fx-uninstall).
-
 ## Stack
 
 <!-- Filled in by /fx-init or first conversational customization. -->
-
-## Slash commands
-
-- `/fx-init` — generate or refresh the repo map + scaffold rules. `/fx-init upgrade` updates the kit.
-- `/fx-info` — read-only status check.
-- `/fx-task <description>` — explicit navigation with visible classification.
-- `/fx-task new <description> [briefs:<path>]` — file-based dev workflow (architect → worker → tester).
-- `/fx-task resume <id>` — continue an unfinished task.
-- `/fx-agent rules` — list agent rules files for editing.
-- `/fx-uninstall` — manifest-driven removal of all Fenix files.
-
-## Subagents
-
-Workers in `.claude/agents/`. Each has a `<name>-rules.md` sibling for editable behavior.
-
-- `architect` — designs implementation plans (writes to task_dir/architect-plan.md).
-- `worker` — executes plans (only writer of project code; writes worker-log.md).
-- `tester` — reviews worker output (writes tester-review.md).
-
-Run `/fx-agent rules` to edit any agent's behavior.
 
 ## Local environment
 

@@ -6,15 +6,15 @@
 #   curl -fsSL https://raw.githubusercontent.com/ablack13/p-3-fenix/main/scripts/install-online.sh | bash
 #
 # Optional:
-#   FENIX_VERSION=4.0.0 ...    # pin a specific release (default: latest)
+#   FENIX_VERSION=<x.y.z> ...  # pin a specific release (default: latest)
+#   ... | bash -s -- --skip <path>   # options are passed to setup.sh
 #
 # What it does:
 #   1. Resolves target version (latest GitHub release tag by default).
 #   2. Downloads the release zip into a temp dir.
 #   3. Extracts and runs scripts/setup.sh against the current directory.
 #      - On fresh install: scaffolds everything.
-#      - On existing install of an older version: runs the upgrade path
-#        from scripts/upgrades/<from>-to-<to>.json.
+#      - On an older install: upgrades it, keeping your edits.
 #   4. Cleans up the temp dir on exit (success or failure).
 #
 # Review before running:
@@ -43,7 +43,7 @@ say()  { printf '%s\n' "$1"; }
 
 command -v curl    >/dev/null 2>&1 || fail "curl is required"
 command -v unzip   >/dev/null 2>&1 || fail "unzip is required"
-command -v python3 >/dev/null 2>&1 || fail "python3 is required (used by setup.sh for manifest writes)"
+command -v python3 >/dev/null 2>&1 || fail "python3 is required (used by setup.sh)"
 
 REPO_ROOT="$(pwd)"
 
@@ -86,6 +86,6 @@ KIT_DIR="$TMP_DIR/$KIT_NAME"
 # --- hand off to setup.sh --------------------------------------------------
 
 cd "$REPO_ROOT"
-bash "$KIT_DIR/scripts/setup.sh"
+bash "$KIT_DIR/scripts/setup.sh" "$@"
 
 # Cleanup runs via trap on exit.

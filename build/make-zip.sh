@@ -23,19 +23,12 @@ echo "→ Building $KIT_NAME"
 rm -rf "$STAGE_DIR" "$ZIP_PATH"
 mkdir -p "$STAGE_DIR"
 
-# Stage payload. Excludes anything that isn't shipped.
-rsync -a \
-  --exclude='dist/' \
-  --exclude='build/' \
-  --exclude='_claude_backup/' \
-  --exclude='next_version/' \
-  --exclude='.claude/' \
-  --exclude='.idea/' \
-  --exclude='.DS_Store' \
-  --exclude='.git/' \
-  --exclude='1125/' \
-  --exclude='node_modules/' \
-  ./ "$STAGE_DIR/"
+# Stage payload: tracked files only, so local notes and prompts never leak in.
+git ls-files -z -- . ':(exclude)build' ':(exclude)tests' ':(exclude).gitignore' ':(exclude)next_version' \
+  | rsync -a --from0 --files-from=- ./ "$STAGE_DIR/"
+
+# The list of kit-owned files. setup.sh only copies it.
+python3 -I claude-hooks/fx-kit.py list --kit "$STAGE_DIR" --version "$FENIX_VERSION" > "$STAGE_DIR/fenix-files.txt"
 
 # Sanity: scripts/setup.sh must be present and executable inside the staged tree.
 [[ -f "$STAGE_DIR/scripts/setup.sh" ]] || { echo "✗ scripts/setup.sh missing in stage" >&2; exit 1; }

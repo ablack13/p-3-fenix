@@ -5,7 +5,7 @@
 #   fx-snapshot.sh --untracked  untracked files only
 set -euo pipefail
 
-SKIP=(':(exclude)tasks' ':(exclude).fenix-manifest.json')
+SKIP=(':(exclude)tasks')
 
 git rev-parse --verify -q HEAD >/dev/null || { echo "fx-snapshot: no commit yet" >&2; exit 1; }
 
