@@ -11,5 +11,4 @@ paths:
      the live test). Keep under ~40 lines: invariants, not documentation. -->
 
 - Entry point: `<path to open first>`
-- <module invariant — DI scope, threading rule, feature-flag gate — edit me>
-- <forbidden pattern — edit me>
+- <invariant> (`<path>` `<symbol>`)

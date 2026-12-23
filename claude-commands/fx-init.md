@@ -46,17 +46,18 @@ If the first argument is `upgrade`, jump straight to "Upgrade mode" and skip the
    ```
    This is canonical. Don't directory-scan.
 
-4. **Spawn ONE repo-scan subagent via the Task tool** (`subagent_type=general-purpose`). Pass the module list and this instruction:
+4. **Spawn ONE scan subagent** (`subagent_type=Explore`, `model: sonnet`). Pass the module list, the current map (if any), `docs/info.md` and this instruction:
 
-   > For each module, inspect its build file and top-level source packages only — do NOT read implementation code. Return four markdown sections, total under 120 lines:
-   > `### Modules` — one line per module: name, path, one-phrase purpose.
-   > `### Entry points (where to start reading)` — subsystem → folder/file to open first (DI modules, DB schema, network clients, UI roots).
-   > `### Cross-cutting facts` — the few always-true facts: DI framework, DB, networking, threading rules, analytics/crash tooling. Facts, not prose.
-   > `### When you need X, look here` — 6–12 task-type → path lines covering the likely work areas.
+   > Scan this repo once. You may read build files and entry-point source files, never whole modules. Return, total under 160 lines:
+   > 1. **Map:** `### Modules` (name, path, one-phrase purpose), `### Entry points (where to start reading)`, `### Cross-cutting facts`, `### When you need X, look here` (6–12 lines).
+   > 2. **Stack and local environment:** toolchain versions, how to build and run.
+   > 3. **info.md facts:** module purposes, conventions, CI, external services.
+   > 4. **Rule candidates:** per module, invariants an agent could break (DI scope, threading, feature gates, forbidden patterns). Zero is a valid answer.
+   > Every invariant and every cross-cutting fact (DI, threading, DB, network) needs `path:line` evidence. No evidence, leave it out. Never guess. Keep lines of the current map that are still true.
 
-   **HARD RULE:** the scan runs in a subagent. If the main agent finds itself reading `build.gradle.kts` files during Phase 1, it has violated this rule — STOP, restart via subagent dispatch. Reasoning: the scan pollutes the main context with N modules of detail; only the distilled map should come back.
+   The scan runs in the subagent. Don't read build files yourself: it would pull every module's detail into this context.
 
-5. Sanity-check the returned map: every module from step 3 appears; no invented paths (spot-check 2–3 with `ls`); under ~120 lines.
+5. **Verify before showing anything.** Every path exists. For every citation, print just that line (`sed -n '<line>p' <path>`) and confirm it supports the claim. Drop what fails and list it in the plan.
 
 ## Phase 2 — Plan
 
@@ -64,6 +65,7 @@ Output the plan. Stop. Wait for human approval.
 
 Include:
 - The generated map content (full text — it's short).
+- The `path:line` evidence behind each cross-cutting fact and invariant, and what was dropped. Evidence stays out of the map.
 - Whether markers exist (refresh in place) or the section will be appended.
 - Suggested per-module rules files (only for modules with real invariants worth stating — suggest, don't spam). Existing rules files listed as "kept as-is".
 - Whether `docs/info.md` will be drafted.
@@ -77,7 +79,7 @@ On approval:
 1. **Map:** replace everything between `FENIX:MAP:START` and `FENIX:MAP:END` in `CLAUDE.md` with the approved content. If markers are missing, append the full `## Repo map — ALWAYS navigate from here` section (markers included) at the end of `CLAUDE.md`. Never touch content outside the markers.
    Manifest entry: `{action: "modify", path: "CLAUDE.md", phase: "init", changes: "repo map refresh"}`.
 2. **Always-on rules:** if `git-workflow.md` or `fenix-conventions.md` is missing from `.claude/rules/`, copy it from `docs-meta/templates/rules-*.md`. Manifest entry per created file. Never overwrite existing ones.
-3. **Per-module rules:** for each APPROVED suggestion, instantiate `docs-meta/templates/rules-module.md` as `.claude/rules/<module-name>.md` with real `paths:` globs and 3–5 real invariants (from the scan). Manifest entry per file. Skip modules the developer rejected.
+3. **Per-module rules:** for each APPROVED suggestion, instantiate `docs-meta/templates/rules-module.md` as `.claude/rules/<module-name>.md` with real `paths:` globs and the verified invariants, each naming its `path` and symbol. A module with no invariants gets no rules file. Manifest entry per file. Skip modules the developer rejected.
 
 ## Phase 4 — Generate top-level files
 
