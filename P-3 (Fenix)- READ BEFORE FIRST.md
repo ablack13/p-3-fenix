@@ -125,7 +125,7 @@ Each agent is a small specialized worker. Spawned by the main agent via the Task
 
 Every agent has a sibling `<name>-rules.md` file for editable behavior. Run `/fx-agent rules` to see them all.
 
-The architect and tester carry a `PreToolUse` hook (`.claude/hooks/fx-write-guard.sh`) that lets Edit/Write touch only their own task file. It runs only in a trusted folder, and Bash can bypass it, so `/fx-task` also compares the code before and after each of them.
+The architect and tester carry a `PreToolUse` hook (`.claude/hooks/fx-write-guard.sh`) that lets Edit/Write touch only their own task file. It runs only in a folder whose trust dialog you accepted (so never in a `claude -p` run), and Bash can bypass it, so `/fx-task` also compares the code before and after each of them.
 
 Worker and tester run Gradle through `.claude/hooks/fx-gradle.sh`, which accepts compile and test tasks, `link*Framework*`, `detekt`, `lint*`, `ktlintCheck`, `verify*Migration`, `help` and `projects`. It refuses publish, install, deploy and device tasks and anything that rewrites sources or baselines (`lintFix`, `updateLintBaseline`, `*Format`), and runs a task name only if it is exact. If your build turns on auto-correct for detekt or ktlint, those checks can still rewrite sources. `/fx-init` offers to allow it without a prompt, in `.claude/settings.local.json`, only on your yes. It is not a sandbox: Gradle still runs whatever your build files and tests contain.
 
