@@ -206,6 +206,12 @@ d="$W/r/ask-keep"; check "keep both" ask "$d" --old-claude keep --old-sections k
 check "old text added" has "$d/CLAUDE.md" OLD-ONLY
 check "edited section kept" has "$d/CLAUDE.md" EDIT-SECTION
 
+echo "== a rebuilt kit of the same version is installed"
+cp -R "$KIT" "$W/rebuilt"; echo REBUILT >> "$W/rebuilt/runbook.md"
+python3 -I "$W/rebuilt/claude-hooks/fx-kit.py" list --kit "$W/rebuilt" --version "$VER" > "$W/rebuilt/fenix-files.txt"
+d=$(newrepo rebuilt); install "$d"; check "installs" bash -c "cd '$d' && /bin/bash '$W/rebuilt/scripts/setup.sh'"
+check "new content arrives" has "$d/docs-meta/runbook.md" REBUILT
+
 echo "== unknown install"
 d=$(newrepo unknown); mkdir -p "$d/.claude/commands"; echo x > "$d/.claude/commands/fx-task.md"; echo '{' > "$d/.fenix-manifest.json"
 tree "$d" > "$W/a"; nocheck "refuses" install "$d"; tree "$d" > "$W/b"; check "nothing changed" cmp "$W/a" "$W/b"

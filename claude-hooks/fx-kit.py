@@ -446,7 +446,7 @@ def install(repo, kit, choices):
                 repo.backup(MANIFEST)
                 repo.remove(MANIFEST)
                 repo.note("archived a leftover .fenix-manifest.json")
-            if installed == version and has_block and all(intact(repo, r) for r in new):
+            if installed == version and old == new and has_block and all(intact(repo, r) for r in new):
                 print("Fenix %s is already installed. Nothing changed." % version)
                 return
             mode, old_version = "upgrade", installed
