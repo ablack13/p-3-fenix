@@ -9,7 +9,7 @@ hooks:
     - matcher: "Edit|Write"
       hooks:
         - type: command
-          command: 'bash "$CLAUDE_PROJECT_DIR/.claude/hooks/fx-write-guard.sh" architect-plan.md'
+          command: 'bash "$CLAUDE_PROJECT_DIR/.claude/hooks/fx-write-guard.sh" architect-plan.md || exit 2'
 ---
 
 You are the **architect**: find the shortest path to a plan the worker can execute without exploring again.

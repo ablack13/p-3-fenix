@@ -65,7 +65,8 @@ def checkpoint():
 
 
 def sha(data):
-    return hashlib.sha256(data).hexdigest()
+    """Line endings are git's business: a CRLF checkout is not an edit."""
+    return hashlib.sha256(data.replace(b"\r\n", b"\n")).hexdigest()
 
 
 def read(path):
@@ -194,9 +195,15 @@ class Repo:
 
 # --- CLAUDE.md ---------------------------------------------------------------
 
+def marker(s, text_, start=0):
+    """Position of a marker that opens a line; prose mentioning it doesn't count."""
+    m = re.compile("^" + re.escape(text_), re.M).search(s, start)
+    return m.start() if m else -1
+
+
 def block_span(s):
-    a = s.find(BEGIN)
-    b = s.find(END, a) if a >= 0 else -1
+    a = marker(s, BEGIN)
+    b = marker(s, END, a) if a >= 0 else -1
     if a >= 0 and b < 0:
         raise Stop("CLAUDE.md has FENIX:BEGIN without FENIX:END; fix it first")
     return (a, b + len(END)) if a >= 0 else None
@@ -207,7 +214,7 @@ def template_parts(repo, kit):
     t = text(os.path.join(kit, "templates/CLAUDE.md")).replace("{{PROJECT_NAME}}", name)
     a, b = block_span(t)
     m = t.index("\n## Repo map")
-    e = t.index(MAP_END) + len(MAP_END)
+    e = marker(t, MAP_END) + len(MAP_END)
     return t, t[a:b], t[m + 1:e]
 
 
@@ -239,7 +246,7 @@ def strip_old_sections(repo, live, old_template):
     name = os.path.basename(repo.root)
     old = {}
     for sec in sections(old_template.replace("{{PROJECT_NAME}}", name))[1:]:
-        old[sec.split("\n", 1)[0].strip()] = sec.strip()
+        old[sec.split("\n", 1)[0].strip()] = sec.replace("\r", "").strip()
     managed = ("Session bootstrap", "Backup folder", "Task navigation", "Task routing",
                "Context system", "Slash commands", "Subagents", "Documentation system",
                "Conventions")
@@ -248,7 +255,7 @@ def strip_old_sections(repo, live, old_template):
         head = sec.split("\n", 1)[0].strip()
         title = head.lstrip("# ")
         is_managed = i > 0 and title.startswith(managed)
-        if is_managed and old.get(head) == sec.strip():
+        if is_managed and old.get(head) == sec.replace("\r", "").strip():
             continue
         if i == 0:
             sec = re.sub(r"^> P-3 \(Fenix\) v[34]\.[^\n]*\n", "", sec, flags=re.M)
@@ -256,6 +263,13 @@ def strip_old_sections(repo, live, old_template):
             repo.note("CLAUDE.md: you edited '%s'; kept it, check it against the Fenix block" % head)
         kept.append(sec)
     return "".join(kept)
+
+
+def claude_target(repo):
+    """CLAUDE.md, or what it links to inside the repo."""
+    path = repo.p("CLAUDE.md")
+    real = os.path.relpath(os.path.realpath(path), os.path.realpath(repo.root))
+    return real if os.path.islink(path) and not real.startswith("..") else "CLAUDE.md"
 
 
 def merge_claude_md(repo, kit, old_template=None, restored=None):
@@ -278,12 +292,11 @@ def merge_claude_md(repo, kit, old_template=None, restored=None):
                 out = live[:at + 1] + block + "\n\n" + live[at + 1:]
             else:
                 out = live.rstrip("\n") + "\n\n" + block + "\n"
-        if MAP_START not in out:
+        if marker(out, MAP_START) < 0:
             out = out.rstrip("\n") + "\n\n" + map_section + "\n"
     if restored and RESTORED not in out and restored.strip() and restored.strip() not in out:
         out = out.rstrip("\n") + "\n\n%s\n\n%s\n" % (RESTORED, restored.strip())
-    real = os.path.relpath(os.path.realpath(path), os.path.realpath(repo.root))
-    target = real if os.path.islink(path) and not real.startswith("..") else "CLAUDE.md"
+    target = claude_target(repo)
     if os.path.isfile(path) and text(path) != out:
         repo.backup(target)
     repo.write(target, encode(out))
@@ -325,9 +338,42 @@ def agent_name_clashes(repo, new):
     found = []
     for path in glob.glob(os.path.join(glob.escape(repo.root), ".claude/agents/**/*.md"), recursive=True):
         rel = os.path.relpath(path, repo.root).replace(os.sep, "/")
-        if rel not in new and re.search(r"\A---\n(?:(?!---).*\n)*?name:\s*(architect|worker|tester)\s*\n", text(path)):
+        if rel not in new and os.path.isfile(path) and re.search(
+                r"""\A---\n(?:(?!---).*\n)*?name:[ \t]*["']?(architect|worker|tester)["']?[ \t]*\n""",
+                text(path).replace("\r", "")):
             found.append(rel)
     return found
+
+
+def check_layout(repo, new):
+    """Everything that would make a run fail halfway, or write somewhere else."""
+    root = os.path.realpath(repo.root)
+    parent = os.path.dirname(root)
+    while not os.path.exists(os.path.join(root, ".git")) and parent != os.path.dirname(parent):
+        if os.path.isfile(os.path.join(parent, LIST)):
+            raise Stop("Fenix is installed in %s; run this from there" % parent)
+        if os.path.exists(os.path.join(parent, ".git")):
+            break
+        parent = os.path.dirname(parent)
+    for rel in sorted(new) + ["docs/info.md", "tasks/.gitkeep", BACKUP + "/x"]:
+        parts = rel.split("/")
+        for i in range(1, len(parts)):
+            d = "/".join(parts[:i])
+            if not os.path.lexists(repo.p(d)):
+                break
+            if not os.path.isdir(repo.p(d)):
+                raise Stop("%s exists and is not a directory" % d)
+            if not os.path.realpath(repo.p(d)).startswith(root + os.sep):
+                raise Stop("%s links outside this repo; Fenix won't write into a shared folder" % d)
+        if os.path.isdir(repo.p(rel)):
+            raise Stop("%s is a directory, but Fenix needs a file there" % rel)
+
+
+def missing_backups(repo, manifest):
+    """What the old install moved away that this checkout doesn't have."""
+    moved = [str(a.get("to") or "") for a in (manifest or {}).get("actions", [])
+             if a.get("action") == "backup-move"]
+    return [t for t in moved if t and not os.path.exists(repo.p(t))]
 
 
 def install(repo, kit, choices):
@@ -343,15 +389,24 @@ def install(repo, kit, choices):
         for rel, digest in files.items():
             originals.setdefault(rel, set()).add(digest)
 
+    check_layout(repo, new)
+    repo.backup_tag = version
     old, old_version, manifest, mode = {}, None, None, "fresh"
-    if os.path.lexists(repo.p(MANIFEST)):
+    # A manifest beside our list came back from git; a real 4.x run over 5.x
+    # also leaves old kit files, and that one is migrated again.
+    returned = os.path.isfile(repo.p(LIST)) and file_hash(repo.p(LAST)) not in originals.get(LAST, set())
+    if os.path.lexists(repo.p(MANIFEST)) and not returned:
         mode, manifest = "migrate", read_manifest(repo)
     if os.path.isfile(repo.p(LIST)):
         installed, old = read_list(repo.p(LIST))
         if version_key(installed) > version_key(version):
             raise Stop("installed %s is newer than this kit (%s); not downgrading" % (installed, version))
         if mode != "migrate":
-            if installed == version:
+            if returned and os.path.lexists(repo.p(MANIFEST)):
+                repo.backup(MANIFEST)
+                repo.remove(MANIFEST)
+                repo.note("archived a leftover .fenix-manifest.json")
+            if installed == version and all(os.path.isfile(repo.p(r)) for r in new):
                 print("Fenix %s is already installed. Nothing changed." % version)
                 return
             mode, old_version = "upgrade", installed
@@ -363,13 +418,17 @@ def install(repo, kit, choices):
                        "then run this again" % old_version)
         if old_version not in lists:
             old_version = detect_legacy(repo, lists)
+        gone = missing_backups(repo, manifest)
+        if gone and not choices["without_backup"]:
+            raise Stop("the old install moved your files to %s, which is not in this checkout. Nothing "
+                       "changed. Run this where that folder exists, or add --without-backup to go on "
+                       "without them." % ", ".join(gone))
     elif mode == "fresh" and os.path.exists(repo.p(".claude/commands/fx-task.md")) \
             and file_hash(repo.p(LAST)) != new.get(LAST) \
             and any(file_hash(repo.p(r)) in h and file_hash(repo.p(r)) != new.get(r)
                     for r, h in originals.items() if r not in USER_FILES):
         mode, old_version = "migrate", detect_legacy(repo, lists)
     old_files = lists.get(old_version, {}) if mode == "migrate" else old
-    repo.backup_tag = version
 
     # Everything is checked before anything is written.
     clashes = [rel for rel in sorted(new)
@@ -390,9 +449,6 @@ def install(repo, kit, choices):
         print("Run again with --skip <path> (keep yours) or --replace <path> (back yours up),\n"
               "or --skip-all / --replace-all.")
         sys.exit(3)
-    for rel in (".claude", "docs", "docs-meta", "tasks"):
-        if os.path.lexists(repo.p(rel)) and not os.path.isdir(repo.p(rel)):
-            raise Stop("%s exists and is not a directory" % rel)
     if os.path.isfile(repo.p("CLAUDE.md")):
         block_span(text(repo.p("CLAUDE.md")))
     print("%s: %s" % (mode, "%s -> %s" % (old_version, version) if old_version else version))
@@ -431,12 +487,14 @@ def install(repo, kit, choices):
         if rel != LAST:
             put(rel)
 
-    # Files the kit no longer ships.
+    # Files the kit no longer ships. Outside .claude/, a manifest must confirm
+    # that Fenix created them.
+    recorded = {a.get("path") for a in manifest["actions"]} if manifest else None
     for rel in sorted(old_files):
         if rel in new or rel in USER_FILES or rel.startswith(".claude/rules/"):
             continue
         live = file_hash(repo.p(rel))
-        if live is None:
+        if live is None or (recorded is not None and not rel.startswith(".claude/") and rel not in recorded):
             continue
         unchanged = live == old_files[rel] or (mode == "migrate" and live in originals.get(rel, set()))
         if not unchanged or mode == "migrate":
@@ -495,6 +553,10 @@ def migrate(repo, kit, old_version, manifest, originals, new):
         repo.backup(disclaimer)
         repo.write(disclaimer, read(os.path.join(kit, "templates/DISCLAIMER.md")))
     restore_claude_dir(repo, originals, new)
+    for rel in agent_name_clashes(repo, new):
+        repo.note("%s has the same agent name as a Fenix agent; rename one" % rel)
+    if os.path.isfile(repo.p(BACKUP + "/4.0.0-upgrade/CLAUDE.md")):
+        repo.note("your 3.2.0 CLAUDE.md is in %s/4.0.0-upgrade/; copy back anything you miss" % BACKUP)
     pre = repo.p(BACKUP + "/CLAUDE.md")
     old_template = os.path.join(kit, "scripts/legacy/CLAUDE-%s.md" % old_version)
     merge_claude_md(repo, kit, old_template=text(old_template),
@@ -541,6 +603,20 @@ def merge_json(live, old, path, conflicts):
             conflicts.append(where)
 
 
+def added(before, after, path):
+    """The settings a merge switched back on."""
+    out = []
+    for key, value in after.items():
+        where = path + key
+        if key not in before:
+            out.append("%s=%s" % (where, json.dumps(value)))
+        elif isinstance(value, dict) and isinstance(before[key], dict):
+            out += added(before[key], value, where + ".")
+        elif isinstance(value, list) and isinstance(before[key], list):
+            out += ["%s: %s" % (where, json.dumps(v)) for v in value if v not in before[key]]
+    return out
+
+
 def restore_claude_dir(repo, originals, new):
     """Bring back the .claude/ content that 3.x and 4.x moved away."""
     source = repo.p(BACKUP + "/.claude")
@@ -576,7 +652,8 @@ def restore_claude_dir(repo, originals, new):
                 if json.dumps(live, sort_keys=True) != before:
                     repo.backup(rel)
                     repo.write(rel, encode(json.dumps(live, indent=2) + "\n"))
-                    repo.note("merged your old settings into %s" % rel)
+                    repo.note("merged your old settings into %s. Active again, so check them: %s"
+                              % (rel, "; ".join(added(json.loads(before), live, ""))))
                 for c in conflicts:
                     repo.note("%s: kept the current value of %s; the old one is in %s/%s" % (rel, c, BACKUP, rel))
             elif rel not in new and file_hash(dest) in originals.get(rel, set()):
@@ -615,17 +692,29 @@ def empty_markdown(s):
 
 
 def map_is_empty(s):
-    a, b = s.find(MAP_START), s.find(MAP_END)
+    a, b = marker(s, MAP_START), marker(s, MAP_END)
     return a < 0 or b < 0 or empty_markdown(s[s.index("-->", a) + 3:b])
 
 
 def without_map(s):
-    a = s.find(MAP_START)
-    b = s.find(MAP_END)
+    a, b = marker(s, MAP_START), marker(s, MAP_END)
     if a < 0 or b < 0:
         return s
     head = s.rfind("\n## Repo map", 0, a)
-    return s[:head + 1 if head >= 0 else a] + s[b + len(MAP_END):].lstrip("\n")
+    # Take the heading too only if nothing but the kit's paragraph is in between.
+    if head >= 0:
+        between = [line.strip() for line in s[head + 1:a].splitlines()[1:] if line.strip()]
+        if all(line.startswith("The map below is the navigation index") for line in between):
+            a = head + 1
+    return s[:a] + s[b + len(MAP_END):].lstrip("\r\n")
+
+
+def only_scaffolding(repo, s):
+    """True when nothing in CLAUDE.md came from the user."""
+    kit = ("# " + os.path.basename(repo.root), "## Stack", "## Local environment")
+    notes = ("<!-- One-line description filled", "<!-- Filled in by /fx-init")
+    return all(not line or line in kit or line.startswith(notes)
+               for line in (x.strip() for x in s.splitlines()))
 
 
 def uninstall(repo, apply, wanted):
@@ -633,13 +722,14 @@ def uninstall(repo, apply, wanted):
     wanted = {w.rstrip("/") for w in wanted}
     remove, keep, optional = [], [], []
     for rel, digest in sorted(files.items()):
-        for extra in [rel] + sorted(os.path.relpath(p, repo.root) for p in glob.glob(glob.escape(repo.p(rel)) + ".new*")):
+        beside = [os.path.relpath(p, repo.root) for p in glob.glob(glob.escape(repo.p(rel)) + ".new*")]
+        for extra in [rel] + sorted(p for p in beside if re.fullmatch(re.escape(rel) + r"\.new(\.\d+)?", p)):
             if not os.path.isfile(repo.p(extra)):
                 continue
-            if extra != rel or file_hash(repo.p(rel)) == digest or rel in wanted:
+            if file_hash(repo.p(extra)) == digest or extra in wanted:
                 remove.append(extra)
             else:
-                keep.append(rel)
+                keep.append(extra)
 
     claude, new_claude = repo.p("CLAUDE.md"), None
     if os.path.isfile(claude):
@@ -651,7 +741,7 @@ def uninstall(repo, apply, wanted):
             s = without_map(s)
         else:
             optional.append("map (generated repo map in CLAUDE.md)")
-        new_claude = s.strip("\n") + "\n" if not empty_markdown(s) else ""
+        new_claude = "" if only_scaffolding(repo, s) else s.strip("\r\n") + "\n"
 
     user = ["docs/info.md", "docs/DISCLAIMER.md", ".claude/rules/git-workflow.md"]
     for path in sorted(glob.glob(glob.escape(repo.root) + "/.claude/rules/*.md")):
@@ -681,19 +771,29 @@ def uninstall(repo, apply, wanted):
         print("CLAUDE.md: %s" % ("delete (nothing of yours in it)" if not new_claude else "remove the Fenix block, keep the rest"))
     if os.path.isdir(repo.p(BACKUP)):
         print("%s/ is kept. Delete it yourself when you no longer need it." % BACKUP)
+    known = set(files) | set(remove) | set(keep) | set(user) | {"map", "tasks"}
+    for name in sorted(wanted - known):
+        print("Unknown --remove name, ignored: %s" % name)
     if not apply:
         return
 
-    for rel in remove:
-        if rel == "tasks/":
+    # CLAUDE.md first, with a copy: you may have written inside the Fenix block.
+    if new_claude is not None:
+        target = claude_target(repo)
+        repo.backup_tag = version
+        if new_claude != text(repo.p(target)):
+            repo.backup(target)
+            if new_claude:
+                repo.write(target, encode(new_claude))
+            else:
+                repo.remove("CLAUDE.md")
+    self_ = ".claude/hooks/fx-kit.py"
+    for rel in sorted(remove, key=lambda r: r == self_):
+        if rel == "tasks/" and not os.path.islink(repo.p("tasks")):
             checkpoint()
             shutil.rmtree(repo.p("tasks"))
         else:
-            repo.remove(rel)
-    if new_claude == "":
-        repo.remove("CLAUDE.md")
-    elif new_claude is not None:
-        repo.write("CLAUDE.md", encode(new_claude))
+            repo.remove(rel.rstrip("/"))
     repo.remove(LIST)
     for d in (".claude/hooks", ".claude/agents", ".claude/commands", ".claude/rules", ".claude",
               "docs-meta/templates", "docs-meta", "docs", "tasks"):
@@ -711,6 +811,7 @@ def main():
     ap.add_argument("--replace", action="append", default=[])
     ap.add_argument("--skip-all", action="store_true")
     ap.add_argument("--replace-all", action="store_true")
+    ap.add_argument("--without-backup", action="store_true")
     ap.add_argument("--apply", action="store_true")
     ap.add_argument("--remove", action="append", default=[])
     a = ap.parse_args()
@@ -720,11 +821,14 @@ def main():
         for rel, src in sorted(layout(a.kit).items()):
             print("%s  %s" % (file_hash(os.path.join(a.kit, src)), rel))
         return
+    for stream in (sys.stdout, sys.stderr):
+        stream.reconfigure(errors="replace")
     repo = Repo(a.repo)
     try:
         if a.command == "install":
             install(repo, os.path.abspath(a.kit), {"skip": set(a.skip), "replace": set(a.replace),
-                                                  "skip_all": a.skip_all, "replace_all": a.replace_all})
+                                                  "skip_all": a.skip_all, "replace_all": a.replace_all,
+                                                  "without_backup": a.without_backup})
         elif a.command == "status":
             status(repo)
         else:

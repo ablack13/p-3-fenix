@@ -21,6 +21,8 @@ Modes, based on the first word:
 
 - Pass file paths, not pasted content. Don't re-read source code yourself.
 - After each agent check, cheaply: the reply starts with a `STATUS:` line; its file exists; the file's `status` matches; template sections that apply are filled; every plan item id is covered (log and review). If not, ask the same agent once to fix its output, then show the developer the problem.
+- **task.md stays accurate:** `status` is `in-progress` while an agent runs and `blocked` while waiting on a blocker. Set `phase` before every dispatch, re-runs included.
+- **One worker at a time:** before every worker dispatch, if another task's `task.md` has `phase: worker`, stop and say so.
 - **Code guard:** run `bash .claude/hooks/fx-snapshot.sh` before and after the architect and the tester. If the two outputs differ, that agent changed project code: stop and tell the developer.
 
 The task description is everything after `new`. Optional `briefs:<path>` (folder or file) attaches external context. The path can also be mentioned naturally in the description ("per 2105/spec.md", "see briefs/PM-1234/").
@@ -80,7 +82,7 @@ The architect writes `tasks/<task_id>/architect-plan.md` and replies with its ST
 After the architect completes, set task.md `phase: approval` and read the plan.
 
 - `blocked` → show why; offer re-architect or cancel.
-- Open questions → ask them first. Write each answer into the plan under `Decisions`. If an answer changes the items, send the plan back to the architect with the answer.
+- Open questions → ask them first. Write each answer into the plan under `Decisions`. If an answer changes the items, send the plan back to the architect with the answer; otherwise set the plan's `status: proposed` yourself.
 - Then, at `proposed`, show the approval gate. Copy these verbatim from the plan, never counts:
 
 ```
@@ -119,7 +121,7 @@ The worker writes `tasks/<task_id>/worker-log.md` and replies with its STATUS li
 After worker completes:
 - Read worker-log.md.
 - If the status is not `complete`, surface the blockers. Never start the tester.
-- If the status is `complete`, set task.md `phase: tester` and start the tester right away (skip to disposition if the developer skipped review).
+- If the status is `complete`: when the developer skipped review, write `review: skipped` into task.md frontmatter, set `phase: disposition` and go there. Otherwise set `phase: tester` and start the tester right away.
 
 ### Phase 4 — Review
 
@@ -153,7 +155,7 @@ Recommendation logic:
 
 ### Fix loop
 
-On `major-issues`, or a `blocked` worker, offer re-dispatch. Spawn the worker again with `task_dir` plus `tester-review.md` or the developer's answer: it keeps done items, appends to the log and may edit files named in findings. Then the tester checks the fixes and the whole Verification again. Count rounds in task.md `fix_rounds`; after 2, stop and ask the developer how to continue. If a `sonnet` worker has been `blocked` or drawn `major-issues` twice (first run included), suggest `opus` for the next round; on yes, update the plan's `Worker:` line. Never close the task on your own.
+On `major-issues`, or a `blocked` worker, offer re-dispatch. Set `phase: worker`, then spawn the worker again with `task_dir` plus `tester-review.md` or the developer's answer: it keeps done items, appends to the log and may edit files named in findings. Then set `phase: tester`; the tester checks the fixes and the whole Verification again. Count rounds in task.md `fix_rounds`; after 2, stop and ask the developer how to continue. If a `sonnet` worker has been `blocked` or drawn `major-issues` twice (first run included), suggest `opus` for the next round; on yes, update the plan's `Worker:` line. Never close the task on your own.
 
 ### Phase 6 — Outcome (only when the developer closes or cancels)
 
@@ -204,7 +206,7 @@ Read `tasks/<id>/task.md`. If it is closed or missing, say so and stop. Otherwis
 | `tester` | tester |
 | `disposition` | disposition prompt |
 
-If an agent died or returned no valid STATUS, offer resume or cancel. Set `status` to `in-progress` while an agent runs and `blocked` when waiting on a blocker.
+If an agent died or returned no valid STATUS, offer resume or cancel.
 
 ---
 

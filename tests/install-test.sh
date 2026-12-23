@@ -177,6 +177,8 @@ for v in 3.2.0 4.0.0; do
     check "migrate" install "$d"
     check "detected $v" has "$W/last.log" "migrate: $v"
     for m in ORIGINAL-CLAUDE USER-CMD EDIT-CLAUDE EDIT-AGENT EDIT-INFO; do check "$m lost" grep -rqF "$m" "$d"; done
+    check "command live without manifest" has "$d/.claude/commands/deploy.md" USER-CMD
+    check "original text live without manifest" has "$d/CLAUDE.md" ORIGINAL-CLAUDE
   done
 done
 echo "== unknown install"
@@ -247,7 +249,7 @@ check "chosen removed" test ! -e "$d/docs/info.md" -a ! -e "$d/tasks" -a ! -e "$
 echo "== uninstall with nothing of the user's"
 d=$(newrepo clean); install "$d"; kitcmd "$d" uninstall --apply --remove docs/info.md --remove docs/DISCLAIMER.md --remove .claude/rules/git-workflow.md
 check "CLAUDE.md gone" test ! -e "$d/CLAUDE.md"
-check "only code left" bash -c "cd '$d' && test \"\$(find . -path ./.git -prune -o -type f -print)\" = ./App.kt"
+check "only code and backup left" bash -c "cd '$d' && test \"\$(find . -path ./.git -prune -o -path ./_claude_backup -prune -o -type f ! -name .gitignore -print)\" = ./App.kt"
 
 echo "== uninstall without list"
 d=$(newrepo nolist); install "$d"; rm "$d/docs-meta/fenix-files.txt"
@@ -275,6 +277,97 @@ for form in latest pinned; do
   check "online upgrade ($form)" bash -c "cd '$d' && export PATH='$W/bin':\$PATH && $cmd"
   survive "$d" 4.0.0 1
 done
+
+# --- review findings ----------------------------------------------------------
+ins() { python3 -c 'import sys;f,m,t=sys.argv[1:];L=open(f).read().split("\n");i=next(i for i,l in enumerate(L) if m in l);L.insert(i,t);open(f,"w").write("\n".join(L))' "$@"; }
+same() { tree "$1" > "$W/a"; shift; "$@"; }
+unchanged() { local d="$1"; shift; tree "$d" > "$W/a"; nocheck "should refuse: $*" "$@"; tree "$d" > "$W/b"; check "refused but changed: $*" cmp "$W/a" "$W/b"; }
+
+echo "== uninstall never loses CLAUDE.md text"
+d=$(newrepo u1); install "$d"; printf '\n## Never push to main\n' >> "$d/CLAUDE.md"; kitcmd "$d" uninstall --apply
+check "user heading kept" has "$d/CLAUDE.md" "Never push to main"
+d=$(newrepo u2); install "$d"; ins "$d/CLAUDE.md" FENIX:MAP:START NOTE-ABOVE-MAP; kitcmd "$d" uninstall --apply
+check "note above map kept" has "$d/CLAUDE.md" NOTE-ABOVE-MAP
+d=$(newrepo u3); install "$d"; ins "$d/CLAUDE.md" 'FENIX:END' NOTE-IN-BLOCK; kitcmd "$d" uninstall --apply
+check "note inside block recoverable" grep -rqF NOTE-IN-BLOCK "$d/_claude_backup"
+d=$(newrepo u4); printf 'see <!-- FENIX:BEGIN in docs\nPROSE\n' > "$d/CLAUDE.md"; check "marker in prose installs" install "$d"; kitcmd "$d" uninstall --apply
+check "prose kept" has "$d/CLAUDE.md" PROSE
+d=$(newrepo u5); echo AGENTS-TEXT > "$d/AGENTS.md"; ln -s AGENTS.md "$d/CLAUDE.md"; install "$d"; kitcmd "$d" uninstall --apply
+check "symlink stays" test -L "$d/CLAUDE.md"
+check "agents text" has "$d/AGENTS.md" AGENTS-TEXT
+nocheck "agents has no block" has "$d/AGENTS.md" FENIX:
+d=$(newrepo u6); install "$d"; echo mine > "$d/docs-meta/runbook.md.newnotes"; echo mine > "$d/.claude/agents/worker-rules.md.new"; kitcmd "$d" uninstall --apply
+check "own .newnotes kept" test -f "$d/docs-meta/runbook.md.newnotes"
+check "edited .new kept" test -f "$d/.claude/agents/worker-rules.md.new"
+
+echo "== repair and interrupted uninstall"
+d=$(newrepo r1); install "$d"; rm -rf "$d/.claude"; install "$d"
+check "missing kit files restored" test -f "$d/.claude/commands/fx-task.md"
+for n in 1 5 14 25 28; do
+  d=$(newrepo r2); install "$d"
+  (cd "$d" && FENIX_FAIL_AFTER=$n python3 -I .claude/hooks/fx-kit.py uninstall --apply >"$W/last.log" 2>&1)
+  install "$d"; kitcmd "$d" status; check "reinstall after uninstall stopped at $n" has "$W/last.log" "0 missing"
+done
+
+echo "== interrupted fresh install and 5.x upgrade"
+for kind in fresh upgrade; do
+  n=0
+  while :; do
+    d=$(newrepo i1); echo USER-TEXT > "$d/CLAUDE.md"; script="$KIT/scripts/setup.sh"
+    if [[ $kind == upgrade ]]; then install "$d"; echo EDIT-RB >> "$d/docs-meta/runbook.md"; script="$W/next/scripts/setup.sh"; fi
+    if (cd "$d" && FENIX_FAIL_AFTER=$n /bin/bash "$script" >"$W/int.log" 2>&1); then break; fi
+    before=$FAIL
+    check "$kind resumes ($n)" bash -c "cd '$d' && /bin/bash '$script'"
+    check "$kind user text ($n)" has "$d/CLAUDE.md" USER-TEXT
+    [[ $kind == upgrade ]] && check "upgrade edit ($n)" grep -rqF EDIT-RB "$d"
+    (cd "$d" && python3 -I .claude/hooks/fx-kit.py status >"$W/last.log" 2>&1); check "$kind complete ($n)" has "$W/last.log" "0 missing"
+    (( FAIL > before )) && break
+    n=$((n+1)); (( n > 100 )) && break
+  done
+done
+
+echo "== migration edge cases"
+prepare 4.0.0 nobackup 1; d="$W/r/nobackup"; rm -rf "$d/_claude_backup"
+unchanged "$d" install "$d"
+check "explicit override" install "$d" --without-backup
+prepare 4.0.0 back 0; d="$W/r/back"; install "$d"; cp "$d/_claude_backup/$VER-upgrade/.fenix-manifest.json" "$d/"; rm "$d/.claude/commands/deploy.md"; install "$d"
+check "returned manifest removed" test ! -e "$d/.fenix-manifest.json"
+check "returned manifest doesn't migrate again" test ! -e "$d/.claude/commands/deploy.md"
+d=$(newrepo style); mkdir -p "$d/docs"; echo OWN-STYLE > "$d/docs/STYLE.md"; old 3.2.0 "$d"; install "$d"
+check "user's STYLE.md stays" has "$d/docs/STYLE.md" OWN-STYLE
+d=$(newrepo sweep); old 3.2.0 "$d"; mkdir -p "$d/core/docs"; echo WING > "$d/core/docs/README.md"
+python3 -c 'import json,sys;p=sys.argv[1];m=json.load(open(p));m["actions"].append({"action":"create","path":"core/docs/README.md"});json.dump(m,open(p,"w"))' "$d/.fenix-manifest.json"
+install "$d"; check "wing archived" has "$d/_claude_backup/$VER-upgrade/core/docs/README.md" WING; check "wing removed" test ! -e "$d/core/docs/README.md"
+d=$(newrepo merge); mkdir -p "$d/.claude/commands"; echo '{"model":"old","permissions":{"allow":["Bash(OLD-ALLOW)"]}}' > "$d/.claude/settings.json"; echo OLD-CMD > "$d/.claude/commands/deploy.md"
+old 4.0.0 "$d"; echo '{"model":"live","permissions":{"deny":["Read(NEW)"]}}' > "$d/.claude/settings.json"; echo LIVE-CMD > "$d/.claude/commands/deploy.md"
+printf -- '---\nname: "worker"\n---\nmine\n' > "$d/_claude_backup/.claude/dev.md"; mkdir -p "$d/_claude_backup/.claude/agents"; mv "$d/_claude_backup/.claude/dev.md" "$d/_claude_backup/.claude/agents/dev.md"
+install "$d"
+for m in OLD-ALLOW 'Read(NEW)' '"live"'; do check "merged settings has $m" has "$d/.claude/settings.json" "$m"; done
+check "live command wins" has "$d/.claude/commands/deploy.md" LIVE-CMD
+check "conflict reported" has "$W/last.log" "conflict: kept"
+check "re-enabled entries shown" has "$W/last.log" "OLD-ALLOW"
+check "name clash reported" has "$W/last.log" "agents/dev.md"
+
+echo "== checkouts and layouts"
+d=$(newrepo crlf); install "$d"; sed -i '' $'s/$/\r/' "$d/docs-meta/runbook.md"; kitcmd "$d" status; check "CRLF is not an edit" has "$W/last.log" "0 changed"
+d=$(newrepo shared); mkdir "$W/shared-claude"; ln -s "$W/shared-claude" "$d/.claude"; unchanged "$d" install "$d"; check "shared folder untouched" test -z "$(ls -A "$W/shared-claude")"
+d=$(newrepo hooksfile); mkdir "$d/.claude"; echo x > "$d/.claude/hooks"; unchanged "$d" install "$d"
+d=$(newrepo sub); install "$d"; mkdir "$d/module"; unchanged "$d" install "$d/module"
+
+echo "== helper scripts"
+H="$W/h"; mkdir -p "$H/sub"; (cd "$H" && git init -q && git commit -q --allow-empty -m i 2>/dev/null || g commit -q --allow-empty -m i)
+printf '#!/bin/sh\necho BUILD SUCCESSFUL\n' > "$H/gradlew"; cp "$H/gradlew" "$H/sub/"; chmod +x "$H/gradlew" "$H/sub/gradlew"
+gw() { (cd "$H" && /bin/bash "$SRC/claude-hooks/fx-gradle.sh" "$@"); }
+for t in test :app:testDebugUnitTest :s:iosSimulatorArm64Test jvmTest :s:compileKotlinJvm projects; do check "allows $t" gw $t; done
+check "allows --tests" gw test --tests a.B
+for t in pubTest publish uninstallDebugAndroidTest connectedAndroidTest installDebugAndroidTest; do nocheck "refuses $t" gw "$t"; done
+nocheck "refuses option as --tests value" gw test --tests --init-script=/tmp/x
+nocheck "refuses -p as --tests value" gw test --tests -p/tmp
+nocheck "refuses -C subdirectory" gw -C sub test
+mkdir -p "$W/nogit/x"; cp "$H/gradlew" "$W/nogit/x/"; nocheck "refuses -C outside git" bash -c "cd '$W/nogit' && /bin/bash '$SRC/claude-hooks/fx-gradle.sh' -C x test"
+printf 'import sys\nsys.exit(0)\n' > "$H/json.py"
+nocheck "guard ignores planted json.py" bash -c "cd '$H' && echo '{\"cwd\":\"$H\",\"tool_input\":{\"file_path\":\"App.kt\"}}' | CLAUDE_PROJECT_DIR='$H' /bin/bash '$SRC/claude-hooks/fx-write-guard.sh' architect-plan.md"
+for a in architect tester; do check "$a hook fails closed" has "$SRC/claude-agents/$a.md" '|| exit 2'; done
 
 # --- zip --------------------------------------------------------------------
 echo "== install from the zip"

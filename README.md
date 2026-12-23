@@ -54,7 +54,7 @@ p3-fenix-<version>/
 ### Improvements
 
 - `/fx-task`: worker must build before handover, tester reviews the real diff and re-runs the checks, approval gate shows the plan text, bounded fix loop, `/fx-task resume <id>`, short path for small changes, guards against architect or tester editing code.
-- `/fx-init`: every claim needs `path:line` evidence, one approval, multi-line and composite Gradle modules, build and test tasks in the map.
+- `/fx-init`: invariants and cross-cutting facts need `path:line` evidence, one approval, multi-line and composite Gradle modules, build and test tasks in the map.
 - Fixed: an interrupted upgrade could overwrite the backup of your `CLAUDE.md`.
 
 Measured on a three-file Kotlin project, one run per cell, agents only (no orchestrator); 4.0.0 agents on Opus 5.6:
@@ -165,13 +165,14 @@ Shows a plan and runs the installer on approval. Pin a target with `/fx-init upg
 - Kit files are compared by hash. A file you changed is backed up to `_claude_backup/<version>-upgrade/` before it is replaced or removed; backups are never overwritten.
 - Your `*-rules.md` edits stay, with the new version beside them as `*.new`.
 - In `CLAUDE.md` only the Fenix block changes. `docs/`, `.claude/rules/` and `tasks/` stay.
-- An interrupted run can simply be run again.
+- An interrupted run can simply be run again. Missing kit files are restored.
+- A migration needs the `_claude_backup/` folder the old install made. If this checkout doesn't have it (a teammate's clone, a new worktree), the installer stops; `--without-backup` goes on without those files.
 - A file you kept with `--skip` counts as changed: if a later kit changes it, it is backed up and replaced.
 - 3.2.0 and 4.0.0 are migrated once: what the old install moved into `_claude_backup/` comes back, and `.fenix-manifest.json` is archived. 3.0.0 and 3.1.0 must upgrade to 3.2.0 first.
 
 ### Uninstall
 
-`/fx-uninstall` shows the full list first. It removes kit files whose hash matches and the Fenix block in `CLAUDE.md`. It asks before touching files you changed, `docs/`, `tasks/`, generated rules or the map, and never deletes your files or backups.
+`/fx-uninstall` shows the full list first. It removes kit files whose hash matches and the Fenix block in `CLAUDE.md`. It asks before touching files you changed, `docs/`, `tasks/`, generated rules or the map, and never deletes your files or backups. It copies `CLAUDE.md` to `_claude_backup/` before changing it.
 
 ### Prerequisites
 

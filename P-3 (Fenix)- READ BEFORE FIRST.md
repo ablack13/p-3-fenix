@@ -11,7 +11,7 @@ This file is the front door. Read it once before doing anything else.
 P-3 (Fenix) is a kit that gives Claude Code:
 
 1. **A repo map** — a compact navigation index inside `CLAUDE.md` (modules, entry points, cross-cutting facts, "when you need X, look here"). Code is the source of truth; the map only points into it. No per-module prose docs, by design.
-2. **A rules layer** — `.claude/rules/`: always-on git and kit conventions, plus per-module invariants that auto-load when matching files are read.
+2. **A rules layer** — `.claude/rules/`: always-on git conventions, plus per-module invariants that auto-load when matching files are read.
 3. **A file-based dev workflow** — architect → worker → tester delegation, all artifacts written to disk in `tasks/<task_id>/`.
 4. **A safe install and uninstall** — adds files next to yours and removes only what it owns.
 
@@ -113,7 +113,7 @@ List all agents with tool access.
 
 ### `/fx-uninstall`
 
-`/fx-uninstall` shows the full list first. It removes kit files whose hash matches and the Fenix block in `CLAUDE.md`. It asks before touching files you changed, `docs/`, `tasks/`, generated rules or the map, and never deletes your files or backups.
+`/fx-uninstall` shows the full list first. It removes kit files whose hash matches and the Fenix block in `CLAUDE.md`. It asks before touching files you changed, `docs/`, `tasks/`, generated rules or the map, and never deletes your files or backups. It copies `CLAUDE.md` to `_claude_backup/` before changing it.
 
 Flag: `--dry-run`.
 
@@ -200,10 +200,10 @@ Silent for normal tasks. Use `/fx-task <description>` to see the navigation deci
 
 ## The repo map — how it works
 
-- `/fx-init` discovers modules from the project manifest (`settings.gradle.kts` or equivalent — never a directory scan) and dispatches ONE scan subagent to draft the four sections.
+- `/fx-init` discovers modules from the project manifest (`settings.gradle.kts` or equivalent — never a directory scan) and dispatches ONE scan subagent to draft the five sections.
 - You review the full map text before it's written. It replaces only the span between `<!-- FENIX:MAP:START -->` and `<!-- FENIX:MAP:END -->`.
 - Budget ~120 map lines; `CLAUDE.md` under ~200 total. A growing map is absorbing documentation — push detail back into code or a scoped rules file.
-- The map is a **hint, not truth**: agents confirm its claims against the code it points to. On mismatch, code wins and the task flags "map stale — run `/fx-init`".
+- The map is a **hint, not truth**: agents confirm its claims against the code it points to. On mismatch, code wins and the architect notes it under Risks; re-run `/fx-init`.
 - Refresh after structure changes: re-run `/fx-init`. `/fx-task new` reminds you at close when a task moved things around.
 
 ---
@@ -230,7 +230,8 @@ Silent for normal tasks. Use `/fx-task <description>` to see the navigation deci
 - Kit files are compared by hash. A file you changed is backed up to `_claude_backup/<version>-upgrade/` before it is replaced or removed; backups are never overwritten.
 - Your `*-rules.md` edits stay, with the new version beside them as `*.new`.
 - In `CLAUDE.md` only the Fenix block changes. `docs/`, `.claude/rules/` and `tasks/` stay.
-- An interrupted run can simply be run again.
+- An interrupted run can simply be run again. Missing kit files are restored.
+- A migration needs the `_claude_backup/` folder the old install made. If this checkout doesn't have it (a teammate's clone, a new worktree), the installer stops; `--without-backup` goes on without those files.
 - A file you kept with `--skip` counts as changed: if a later kit changes it, it is backed up and replaced.
 - 3.2.0 and 4.0.0 are migrated once: what the old install moved into `_claude_backup/` comes back, and `.fenix-manifest.json` is archived. 3.0.0 and 3.1.0 must upgrade to 3.2.0 first.
 
@@ -338,7 +339,7 @@ If this is your first time:
 
 1. Run `unzip p3-fenix-<version>.zip && ./p3-fenix-<version>/scripts/setup.sh` if you haven't (or the one-command installer).
 2. Run `/fx-init` — generates the repo map, drafts `info.md`, suggests per-module rules.
-3. Edit `.claude/rules/git-workflow.md` — fill in your commit/PR/branch conventions (it ships with placeholders).
+3. Edit `.claude/rules/git-workflow.md` — check your commit/PR/branch conventions (`/fx-init` fills the placeholders or deletes them).
 4. Run `/fx-info` — confirm the map is populated and rules are in place.
 5. Run the two live checks in `docs-meta/runbook.md` § "Verify rules mechanics on your CLI version".
 6. Try a real task: `/fx-task new <small task>` to feel the file-based workflow.

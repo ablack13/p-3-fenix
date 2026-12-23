@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # PreToolUse hook: allow Edit/Write only on tasks/<id>/<file named in $1>.
 # Exit 2 blocks the call. Fails closed.
-FENIX_GUARD_FILE="${1:-}" python3 -c '
+FENIX_GUARD_FILE="${1:-}" python3 -I -c '
 import json, os, sys
 
 own = os.environ.get("FENIX_GUARD_FILE", "")

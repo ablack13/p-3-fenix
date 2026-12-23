@@ -13,8 +13,7 @@ dist/
 # never commit, since /fx-uninstall depends on it being a clean snapshot).
 _claude_backup/
 
-# Installer-generated manifest (commit it in target repos, but ignore it here
-# in the kit source — it would only be created if someone tested in-place).
+# Left behind if a 3.x or 4.x installer is run in place.
 .fenix-manifest.json
 
 # Per-user Claude Code settings (machine-local; never commit)

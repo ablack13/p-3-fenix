@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Runs compile and test Gradle tasks only, so it can be allowed without a prompt.
-# Full output goes to a log outside the repo; errors and the summary are printed.
+# Full output goes to a log under .git/; errors and the summary are printed.
 # Usage: fx-gradle.sh [-C <worktree>] <task>... [--tests <filter>]
 #        fx-gradle.sh help --task <task> | projects
 # Gradle still runs whatever the build files and tests contain: not a sandbox.
@@ -10,10 +10,9 @@ refuse() { echo "fx-gradle: refused '$1' (compile, test, help and projects only)
 
 allowed_task() {
   local name="${1##*:}"
-  case "$name" in
-    publish*|upload*|deploy*|release*) return 1 ;;
-  esac
-  [[ "$name" =~ ^(help|projects|test|allTests|compile[A-Za-z0-9]*|test[A-Za-z0-9]*UnitTest|[a-z][A-Za-z0-9]*Test)$ ]]
+  # An allowlist: Gradle expands abbreviations, so "pubTest" would publish, and
+  # connected*/install*/uninstall* tasks act on devices.
+  [[ "$name" =~ ^(help|projects|test|allTests|compile[A-Za-z0-9]*|test[A-Za-z0-9]*UnitTest|(jvm|js|desktop|wasmJs|wasmWasi|ios[A-Za-z0-9]*|macos[A-Za-z0-9]*|linux[A-Za-z0-9]*|mingw[A-Za-z0-9]*)Test)$ ]]
 }
 
 # -C runs in another worktree of this repository, nowhere else.
@@ -21,7 +20,9 @@ common_dir() { (cd "$1" && cd "$(git rev-parse --git-common-dir)" && pwd -P); }
 dir=""
 if [[ "${1:-}" == "-C" ]]; then
   dir="${2:-}"
-  [[ -d "$dir" && "$(common_dir "$dir" 2>/dev/null)" == "$(common_dir . 2>/dev/null)" ]] || refuse "-C $dir"
+  here="$(common_dir . 2>/dev/null)" || here=""
+  [[ -n "$here" && -d "$dir" && "$(common_dir "$dir" 2>/dev/null)" == "$here" &&
+     "$(cd "$dir" && pwd -P)" == "$(cd "$dir" && git rev-parse --show-toplevel)" ]] || refuse "-C $dir"
   shift 2
 fi
 
@@ -30,7 +31,10 @@ fi
 value_for=""
 tasks=0
 for arg in "$@"; do
-  if [[ -n "$value_for" ]]; then value_for=""; continue; fi
+  if [[ -n "$value_for" ]]; then
+    [[ "$arg" != -* ]] || refuse "$value_for $arg"
+    value_for=""; continue
+  fi
   case "$arg" in
     --tests|--task) value_for="$arg" ;;
     --continue|--rerun|--offline|--stacktrace|-q) ;;

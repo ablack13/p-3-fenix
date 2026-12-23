@@ -5,7 +5,7 @@ disable-model-invocation: true
 
 # /fx-init — Generate the repo map + scaffold rules
 
-Bootstrap or refresh the P-3 v4 context system: the repo map inside `CLAUDE.md`, the `.claude/rules/` files, and `docs/info.md`. Idempotent — safe to re-run; a re-run refreshes the map and fills gaps. Text between the map markers is regenerated, so manual notes belong outside them; nothing else you wrote is overwritten.
+Bootstrap or refresh the P-3 context system: the repo map inside `CLAUDE.md`, the `.claude/rules/` files, and `docs/info.md`. Idempotent — safe to re-run; a re-run refreshes the map and fills gaps. Text between the map markers is regenerated, so manual notes belong outside them; nothing else you wrote is overwritten.
 
 ## Modes
 
@@ -179,10 +179,10 @@ Wait for explicit approval.
 ### Phase C — Execute
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/ablack13/p-3-fenix/main/scripts/install-online.sh | FENIX_VERSION=<target> bash
+set -o pipefail; curl -fsSL https://raw.githubusercontent.com/ablack13/p-3-fenix/main/scripts/install-online.sh | FENIX_VERSION=<target> bash
 ```
 
-If it lists clashing files (exit 3, nothing changed), ask per file and re-run with `bash -s -- --skip <path>` or `--replace <path>`. On any other failure show the last 20 lines; running it again is safe.
+If it lists clashing files (exit 3, nothing changed), ask per file and re-run with `bash -s -- --skip <path>` or `--replace <path>`. If it says a backup folder is not in this checkout, show that message and stop: the developer decides where to run it. On any other failure show the last 20 lines; running it again is safe.
 
 ### Phase D — Report
 

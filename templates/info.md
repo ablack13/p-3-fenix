@@ -3,7 +3,7 @@
 > {{PROJECT_NAME}} — <one-line description>. <stack/platforms>. <toolchain versions>.
 
 <!--
-The blockquote line above is what /info shows. Keep it to one line.
+The blockquote line above is what /fx-info shows. Keep it to one line.
 Update everything else freely.
 -->
 

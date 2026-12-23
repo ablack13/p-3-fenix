@@ -85,21 +85,21 @@ No `<module>/docs/` folders — by design. The map points into the code; agents 
 - Lives between `<!-- FENIX:MAP:START -->` and `<!-- FENIX:MAP:END -->` in `CLAUDE.md`. `/fx-init` regenerates ONLY that span; everything outside the markers is user-owned.
 - Five sections: `Modules` (from the project manifest — `settings.gradle.kts` or equivalent, never a directory scan), `Entry points`, `Cross-cutting facts`, `When you need X, look here`, `Build and test`.
 - Budget: ~120 map lines; whole `CLAUDE.md` under ~200 (the official guidance for CLAUDE.md size). If the map wants to grow past that, it's absorbing documentation — push detail back into code or a scoped rules file.
-- The map is a **hint, not truth**. Agents confirm map claims against the code they point to; on mismatch, code wins and the task notes "map stale — run /fx-init".
+- The map is a **hint, not truth**. Agents confirm map claims against the code they point to; on mismatch, code wins and the architect notes it under Risks; re-run `/fx-init`.
 - Refresh: re-run `/fx-init` after adding/removing modules or moving entry points. `/fx-task new` prints the hint at close when a task changed structure.
 
 ---
 
 ## Rules
 
-- `git-workflow.md` — commit/PR/branch conventions. Always-on. Edit the placeholders after install.
+- `git-workflow.md` — commit/PR/branch conventions. Always-on. `/fx-init` fills its placeholders, or edit them by hand.
 - Kit-wide conventions (verbatim code, minimum-diff edits, no module docs) are in the Fenix block of `CLAUDE.md`.
 - `<module>.md` — per-module invariants with `paths:` globs. `/fx-init` suggests candidates and instantiates `docs-meta/templates/rules-module.md` only for the ones you approve. Existing rules files are never overwritten — they're yours.
 - Keep each scoped rules file under ~40 lines: invariants, not documentation.
 
 ---
 
-## Dev workflow (unchanged core, v4 contracts)
+## Dev workflow
 
 `/fx-task new <description> [briefs:<path>]` (a small change, 1–2 files with no public API, `expect`/`actual`, Gradle, DI or DB schema impact, can be done in the main session if you confirm):
 
@@ -130,13 +130,14 @@ Entry points: `/fx-init upgrade [version]`, `install-online.sh`, or `scripts/set
 - Kit files are compared by hash. A file you changed is backed up to `_claude_backup/<version>-upgrade/` before it is replaced or removed; backups are never overwritten.
 - Your `*-rules.md` edits stay, with the new version beside them as `*.new`.
 - In `CLAUDE.md` only the Fenix block changes. `docs/`, `.claude/rules/` and `tasks/` stay.
-- An interrupted run can simply be run again.
+- An interrupted run can simply be run again. Missing kit files are restored.
+- A migration needs the `_claude_backup/` folder the old install made. If this checkout doesn't have it (a teammate's clone, a new worktree), the installer stops; `--without-backup` goes on without those files.
 - A file you kept with `--skip` counts as changed: if a later kit changes it, it is backed up and replaced.
 - 3.2.0 and 4.0.0 are migrated once: what the old install moved into `_claude_backup/` comes back, and `.fenix-manifest.json` is archived. 3.0.0 and 3.1.0 must upgrade to 3.2.0 first.
 
 **Uninstall**
 
-`/fx-uninstall` shows the full list first. It removes kit files whose hash matches and the Fenix block in `CLAUDE.md`. It asks before touching files you changed, `docs/`, `tasks/`, generated rules or the map, and never deletes your files or backups.
+`/fx-uninstall` shows the full list first. It removes kit files whose hash matches and the Fenix block in `CLAUDE.md`. It asks before touching files you changed, `docs/`, `tasks/`, generated rules or the map, and never deletes your files or backups. It copies `CLAUDE.md` to `_claude_backup/` before changing it.
 
 ---
 
