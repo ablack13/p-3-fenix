@@ -442,6 +442,9 @@ echo "== KMP checks allowed, rewriting and publishing refused"
 for t in linkDebugFrameworkIosArm64 :shared:linkReleaseFrameworkIosSimulatorArm64 detekt :app:lintDebug lint lintRelease ktlintCheck verifySqlDelightMigration :db:verifyCommonMainDatabaseMigration; do check "allows $t" gw "$t"; done
 for t in lintFix lintFixDebug updateLintBaseline updateLintBaselineDebug detektBaseline ktlintFormat lintFormat lintPublish linkDebugExecutableMacosArm64 verifyPaparazziDebug publishFrameworkToMaven installDist connectedDebugAndroidTest deviceCheck; do nocheck "refuses $t" gw "$t"; done
 
+echo "== rules loading text"
+for f in runbook.md templates/rules-module.md "P-3 (Fenix)- READ BEFORE FIRST.md"; do nocheck "$f still says read only" grep -qE 'matching READ|is READ|not on write' "$SRC/$f"; done
+
 # --- zip --------------------------------------------------------------------
 echo "== install from the zip"
 check "zip list matches its files" bash -c "mkdir '$W/v' && cd '$W/v' && unzip -q '$W/src/dist/p3-fenix-$VER.zip' && cd p3-fenix-$VER && python3 -I claude-hooks/fx-kit.py list --kit . --version $VER | cmp - fenix-files.txt"

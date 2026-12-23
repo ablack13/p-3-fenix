@@ -150,7 +150,7 @@ Worker and tester run Gradle through `.claude/hooks/fx-gradle.sh`, which accepts
 ```
 .claude/rules/
 ├── git-workflow.md          ← always-on: commit/PR/branch conventions (edit the placeholders!)
-└── <module>.md              ← per-module invariants, loads on matching READ
+└── <module>.md              ← per-module invariants, loads on a matching file
 ```
 
 Per-module rules carry `paths:` frontmatter:
@@ -213,8 +213,8 @@ Silent for normal tasks. Use `/fx-task <description>` to see the navigation deci
 ## Rules — how they load
 
 - **Always-on** (`git-workflow.md`): load at session start, like `CLAUDE.md`. No `paths:` frontmatter — that's the feature.
-- **Path-scoped** (`<module>.md`): load when a file matching the glob is READ. They're summarized away at compaction and reload on the next matching read — the worker's read-before-edit discipline covers this.
-- Requires Claude Code ≥ 2.0.64. Before relying on the mechanics, run the two live checks in `docs-meta/runbook.md` § "Verify rules mechanics on your CLI version" (read-vs-write trigger, compaction survival). Keep rules at project level — user-level `~/.claude/rules/` with `paths:` were ignored (claude-code#21858).
+- **Path-scoped** (`<module>.md`): load when Claude reads, writes or edits a file matching the glob. A change made with a shell command (`sed -i`) doesn't load them. They're summarized away at compaction and load again on the next match.
+- Requires Claude Code ≥ 2.0.64. Before relying on the mechanics, run the two live checks in `docs-meta/runbook.md` § "Verify rules mechanics on your CLI version" (triggers, compaction survival). Keep rules at project level — user-level `~/.claude/rules/` with `paths:` were ignored (claude-code#21858).
 
 ---
 

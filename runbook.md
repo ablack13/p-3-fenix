@@ -31,7 +31,7 @@ Rationale, in one paragraph: generated prose docs had no privileged status in Cl
 |---|---|---|
 | Root `CLAUDE.md` (incl. repo map) | Session start | Re-read from disk after compaction — survives |
 | `.claude/rules/*.md` without `paths:` | Session start | Loads like CLAUDE.md; verify after compaction via `/context` |
-| `.claude/rules/*.md` with `paths:` | When a file matching the glob is READ | Summarized away; reloads on next matching read |
+| `.claude/rules/*.md` with `paths:` | When Claude reads, writes or edits a matching file | Summarized away; loads again on the next match |
 | `docs/info.md` | Read once per session (navigation rule) | Lost until re-read |
 | Source code | On demand | Re-read as needed |
 
@@ -45,9 +45,9 @@ Design consequences:
 
 ## Verify rules mechanics on your CLI version
 
-`.claude/rules/` requires **Claude Code ≥ 2.0.64** (`claude --version`). Two live checks before trusting the mechanics, plus one known limitation:
+`.claude/rules/` requires **Claude Code ≥ 2.0.64** (`claude --version`). Per the [current docs](https://code.claude.com/docs/en/memory), a path-scoped rule loads when Claude uses Read, Write or Edit on a matching file, or views it with a shell command that counts as a read (`cat` or `head` on one file). Older versions loaded it on read only. Two live checks before trusting the mechanics, plus one known limitation:
 
-1. **Read-vs-write trigger.** Path-scoped rules historically loaded on file READ but not on WRITE/creation of new matching files (anthropics/claude-code#23478 — now closed, possibly fixed). Test: create a file matching one of your `paths:` globs, then run `/context` and check whether the rule loaded. Only if the bug reproduces: keep file-creation conventions in an unscoped rule or the map, or add a `PostToolUse` hook that forces a read after writes. Don't build the workaround pre-emptively.
+1. **Triggers.** Have Claude create a file matching one of your `paths:` globs, then run `/context` and check that the rule loaded. Changing a file with a shell command such as `sed -i` does **not** load it: conventions that must apply then belong in an unscoped rule or the map.
 2. **Compaction survival.** After a `/compact` (or an auto-compaction), run `/context` and confirm the always-on rules and the `CLAUDE.md` map are still loaded. The workflow agents (`worker`) also mitigate this by reading files before editing them, which reloads scoped rules.
 3. **Project-level only.** User-level `~/.claude/rules/` with `paths:` frontmatter were silently ignored (anthropics/claude-code#21858 — closed). Keep all kit rules at project level (`.claude/rules/` in the repo) — they should travel with the repo anyway.
 
