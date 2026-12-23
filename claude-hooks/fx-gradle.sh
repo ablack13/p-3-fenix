@@ -3,7 +3,7 @@
 # Full output goes to a log under .git/; errors and the summary are printed.
 # Usage: fx-gradle.sh [-C <worktree>] <task>... [--tests <filter>]
 #        fx-gradle.sh help --task <task> | projects
-# A task name runs only if Gradle resolves it exactly, not as an abbreviation.
+# A task name runs only if it is exact, not a Gradle abbreviation.
 # Gradle still runs whatever the build files and tests contain: not a sandbox.
 set -euo pipefail
 
@@ -56,23 +56,39 @@ log="$(mktemp "$logs/log.XXXXXX")"
 
 [[ -z "$dir" ]] || cd "$dir"
 [[ -x ./gradlew ]] || { echo "fx-gradle: no ./gradlew in $(pwd)" >&2; exit 2; }
-# Gradle expands abbreviations ("iosTest" can run "iosTestFlightUpload"), so ask
-# what each name resolves to and run only exact matches.
+# Gradle expands abbreviations ("iosTest" can run "iosTestFlightUpload"). This
+# init script compares the requested names with the resolved task graph and fails
+# the build before any task runs, in the same Gradle start. The file keeps one
+# path and content so the configuration cache can be reused.
+check=()
 if [[ ${#names[@]} -gt 0 ]]; then
-  for task in "${names[@]}"; do
-    if ! ./gradlew --console=plain help --task "$task" >"$log" 2>&1; then
-      tail -n 20 "$log"; echo "fx-gradle: exit 1, can't resolve $task, log $log"; exit 1
-    fi
-    found="$(sed -n '/^Paths\{0,1\}$/,/^Types\{0,1\}$/p' "$log" | sed -n 's/^ *\(:[^ ]*\).*/\1/p')"
-    [[ -n "$found" ]] || refuse "$task (not an exact task name)"
-    while IFS= read -r path; do
-      [[ "${path##*:}" == "${task##*:}" ]] || refuse "$task (it means ${path##*:})"
-    done <<< "$found"
-  done
+  cat >"$logs/exact-names.gradle" <<'GRADLE'
+if (gradle.parent == null) {
+    gradle.taskGraph.whenReady { graph ->
+        def ran = graph.allTasks.findAll { it.project.gradle.is(gradle) }
+        def skipValue = false
+        def wrong = gradle.startParameter.taskNames.findAll { name ->
+            if (skipValue) { skipValue = false; return false }
+            if (name == '--tests' || name == '--task') { skipValue = true; return false }
+            if (name.startsWith('-') || name == 'help' || name == 'projects') return false
+            if (name.contains(':')) return !graph.hasTask(name.startsWith(':') ? name : ':' + name)
+            return !ran.any { it.name == name }
+        }
+        if (wrong) throw new GradleException("FX_REFUSED ${wrong.join(' ')} (not an exact task name)")
+    }
+}
+GRADLE
+  check=(--init-script "$logs/exact-names.gradle")
 fi
 
 code=0
-./gradlew --console=plain "$@" >"$log" 2>&1 || code=$?
+# (the ${check[@]+...} form: bash 3.2 rejects an empty array under set -u)
+./gradlew --console=plain ${check[@]+"${check[@]}"} "$@" >"$log" 2>&1 || code=$?
+
+if [[ $code -ne 0 ]] && grep -q 'FX_REFUSED ' "$log"; then
+  name="$(sed -n 's/.*FX_REFUSED \(.*\) (not an exact.*/\1/p' "$log" | head -n 1)"
+  refuse "$name (not an exact task name)"
+fi
 
 if [[ "${1}" == "projects" ]]; then
   cat "$log"

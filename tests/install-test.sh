@@ -358,21 +358,14 @@ echo "== helper scripts"
 H="$W/h"; mkdir -p "$H/sub"; (cd "$H" && git init -q && git commit -q --allow-empty -m i 2>/dev/null || g commit -q --allow-empty -m i)
 cat > "$H/gradlew" <<'FAKE'
 #!/bin/bash
-all="test :app:testDebugUnitTest :s:iosSimulatorArm64Test jvmTest wasmJsBrowserTest integrationTest :s:compileKotlinJvm"
-case "$*" in *"help --task"*)
-  t="${@: -1}"; r=""
-  for a in $all; do [[ "${a##*:}" == "${t##*:}" ]] && r="$a"; done
-  [[ -f only-long ]] && r="$(cat only-long)"
-  [[ -n "$r" ]] || exit 1
-  printf 'Detailed task information for %s\n\nPath\n     :%s\n\nType\n     Test\n' "$t" "${r#:}"; exit 0 ;;
-esac
+echo "$*" >> starts
 echo BUILD SUCCESSFUL
 FAKE
 cp "$H/gradlew" "$H/sub/"; chmod +x "$H/gradlew" "$H/sub/gradlew"
 gw() { (cd "$H" && /bin/bash "$SRC/claude-hooks/fx-gradle.sh" "$@"); }
 for t in test :app:testDebugUnitTest :s:iosSimulatorArm64Test jvmTest wasmJsBrowserTest integrationTest :s:compileKotlinJvm projects; do check "allows $t" gw $t; done
 check "allows --tests" gw test --tests a.B
-for t in pubTest publish uninstallDebugAndroidTest connectedAndroidTest installDebugAndroidTest; do nocheck "refuses $t" gw "$t"; done
+for t in publish uninstallDebugAndroidTest connectedAndroidTest installDebugAndroidTest; do nocheck "refuses $t" gw "$t"; done
 nocheck "refuses option as --tests value" gw test --tests --init-script=/tmp/x
 nocheck "refuses -p as --tests value" gw test --tests -p/tmp
 nocheck "refuses -C subdirectory" gw -C sub test
@@ -382,9 +375,10 @@ nocheck "guard ignores planted json.py" bash -c "cd '$H' && echo '{\"cwd\":\"$H\
 for a in architect tester; do check "$a hook fails closed" has "$SRC/claude-agents/$a.md" '|| exit 2'; done
 
 echo "== second review"
-for pair in iosTest:iosTestFlightUpload test:testFlightUpload jvmTest:jvmTestReportPublish; do
-  echo "${pair#*:}" > "$H/only-long"; nocheck "refuses ${pair%:*} expanding to ${pair#*:}" gw "${pair%:*}"; rm "$H/only-long"
-done
+# exact names need real Gradle (tests/gradle-test.sh); here: one start, check attached
+rm -f "$H/starts"; check "four tasks run" gw test jvmTest :app:testDebugUnitTest integrationTest
+check "one Gradle start" test "$(grep -c . "$H/starts")" = 1
+check "name check attached" has "$H/starts" "exact-names.gradle"
 nocheck "refuses bare compile" gw compile
 prepare 4.0.0 revert 0; d="$W/r/revert"; echo MY-EDIT >> "$d/.claude/commands/fx-task.md"
 check "4.0.0 committed" bash -c "cd '$d' && git add -A . ':(exclude)_claude_backup' && git -c user.name=t -c user.email=t@t commit -qm four"
