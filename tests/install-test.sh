@@ -346,7 +346,7 @@ for m in OLD-ALLOW 'Read(NEW)' '"live"'; do check "merged settings has $m" has "
 check "live command wins" has "$d/.claude/commands/deploy.md" LIVE-CMD
 check "conflict reported" has "$W/last.log" "conflict: kept"
 check "re-enabled entries shown" has "$W/last.log" "OLD-ALLOW"
-check "name clash reported" has "$W/last.log" "agents/dev.md"
+check "name clash reported" has "$W/last.log" "agents/dev.md has the same agent name"
 
 echo "== checkouts and layouts"
 d=$(newrepo crlf); install "$d"; sed -i '' $'s/$/\r/' "$d/docs-meta/runbook.md"; kitcmd "$d" status; check "CRLF is not an edit" has "$W/last.log" "0 changed"
@@ -356,9 +356,21 @@ d=$(newrepo sub); install "$d"; mkdir "$d/module"; unchanged "$d" install "$d/mo
 
 echo "== helper scripts"
 H="$W/h"; mkdir -p "$H/sub"; (cd "$H" && git init -q && git commit -q --allow-empty -m i 2>/dev/null || g commit -q --allow-empty -m i)
-printf '#!/bin/sh\necho BUILD SUCCESSFUL\n' > "$H/gradlew"; cp "$H/gradlew" "$H/sub/"; chmod +x "$H/gradlew" "$H/sub/gradlew"
+cat > "$H/gradlew" <<'FAKE'
+#!/bin/bash
+all="test :app:testDebugUnitTest :s:iosSimulatorArm64Test jvmTest wasmJsBrowserTest integrationTest :s:compileKotlinJvm"
+case "$*" in *"help --task"*)
+  t="${@: -1}"; r=""
+  for a in $all; do [[ "${a##*:}" == "${t##*:}" ]] && r="$a"; done
+  [[ -f only-long ]] && r="$(cat only-long)"
+  [[ -n "$r" ]] || exit 1
+  printf 'Detailed task information for %s\n\nPath\n     :%s\n\nType\n     Test\n' "$t" "${r#:}"; exit 0 ;;
+esac
+echo BUILD SUCCESSFUL
+FAKE
+cp "$H/gradlew" "$H/sub/"; chmod +x "$H/gradlew" "$H/sub/gradlew"
 gw() { (cd "$H" && /bin/bash "$SRC/claude-hooks/fx-gradle.sh" "$@"); }
-for t in test :app:testDebugUnitTest :s:iosSimulatorArm64Test jvmTest :s:compileKotlinJvm projects; do check "allows $t" gw $t; done
+for t in test :app:testDebugUnitTest :s:iosSimulatorArm64Test jvmTest wasmJsBrowserTest integrationTest :s:compileKotlinJvm projects; do check "allows $t" gw $t; done
 check "allows --tests" gw test --tests a.B
 for t in pubTest publish uninstallDebugAndroidTest connectedAndroidTest installDebugAndroidTest; do nocheck "refuses $t" gw "$t"; done
 nocheck "refuses option as --tests value" gw test --tests --init-script=/tmp/x
@@ -368,6 +380,47 @@ mkdir -p "$W/nogit/x"; cp "$H/gradlew" "$W/nogit/x/"; nocheck "refuses -C outsid
 printf 'import sys\nsys.exit(0)\n' > "$H/json.py"
 nocheck "guard ignores planted json.py" bash -c "cd '$H' && echo '{\"cwd\":\"$H\",\"tool_input\":{\"file_path\":\"App.kt\"}}' | CLAUDE_PROJECT_DIR='$H' /bin/bash '$SRC/claude-hooks/fx-write-guard.sh' architect-plan.md"
 for a in architect tester; do check "$a hook fails closed" has "$SRC/claude-agents/$a.md" '|| exit 2'; done
+
+echo "== second review"
+for pair in iosTest:iosTestFlightUpload test:testFlightUpload jvmTest:jvmTestReportPublish; do
+  echo "${pair#*:}" > "$H/only-long"; nocheck "refuses ${pair%:*} expanding to ${pair#*:}" gw "${pair%:*}"; rm "$H/only-long"
+done
+nocheck "refuses bare compile" gw compile
+prepare 4.0.0 revert 0; d="$W/r/revert"; echo MY-EDIT >> "$d/.claude/commands/fx-task.md"
+check "4.0.0 committed" bash -c "cd '$d' && git add -A . ':(exclude)_claude_backup' && git -c user.name=t -c user.email=t@t commit -qm four"
+install "$d"; (cd "$d" && git checkout -q .); install "$d"
+check "reverted repo is migrated again" has "$d/CLAUDE.md" FENIX:BEGIN
+kitcmd "$d" status; check "reverted repo complete" has "$W/last.log" "0 changed, 0 missing"
+d=$(newrepo over); printf 'OVER-NOTE\n' > "$d/CLAUDE.md"; mkdir -p "$d/.claude/commands"; echo OVER-CMD > "$d/.claude/commands/deploy.md"; install "$d"
+mv "$d/_claude_backup" "$W/first-backup"; old 4.0.0 "$d"; install "$d"
+check "4.0.0 over 5.0.0: command live" has "$d/.claude/commands/deploy.md" OVER-CMD
+check "4.0.0 over 5.0.0: note live" has "$d/CLAUDE.md" OVER-NOTE
+d=$(newrepo overint); printf 'OVER-NOTE\n' > "$d/CLAUDE.md"; mkdir -p "$d/.claude/commands"; echo OVER-CMD > "$d/.claude/commands/deploy.md"; install "$d"
+mv "$d/_claude_backup" "$W/first-backup2"
+chmod 000 "$W/old/p3-fenix-4.0.0/claude-commands/fx-info.md"
+(cd "$d" && /bin/bash "$W/old/p3-fenix-4.0.0/scripts/setup.sh" >"$W/old.log" 2>&1) && bad "4.0.0 should have failed midway"
+chmod 644 "$W/old/p3-fenix-4.0.0/claude-commands/fx-info.md"; install "$d"
+check "interrupted 4.0.0 over 5.0.0: command live" has "$d/.claude/commands/deploy.md" OVER-CMD
+check "interrupted 4.0.0 over 5.0.0: note live" has "$d/CLAUDE.md" OVER-NOTE
+d=$(newrepo noblock); install "$d"; printf 'ONLY-MINE\n' > "$d/CLAUDE.md"; install "$d"
+check "missing block is added back" has "$d/CLAUDE.md" FENIX:BEGIN; check "own text stays" has "$d/CLAUDE.md" ONLY-MINE
+d=$(newrepo parent); mkdir "$d/module"; (cd "$d/module" && /bin/bash "$W/old/p3-fenix-4.0.0/scripts/setup.sh" >"$W/old.log" 2>&1); install "$d"
+check "module's own install still migrates" install "$d/module"
+d=$(newrepo linkempty); printf '# linkempty\n' > "$d/AGENTS.md"; ln -s AGENTS.md "$d/CLAUDE.md"; install "$d"; kitcmd "$d" uninstall --apply
+check "link kept when nothing else in it" test -L "$d/CLAUDE.md"; nocheck "no block left behind" has "$d/AGENTS.md" FENIX:
+d=$(newrepo placeholder); install "$d"; sed -i '' '/^<!-- Filled in by/ s/$/ TYPED-AFTER/' "$d/CLAUDE.md"; kitcmd "$d" uninstall --apply
+check "text after placeholder kept" has "$d/CLAUDE.md" TYPED-AFTER
+d=$(newrepo rlink); mkdir -p "$d/.claude" "$W/shared-rules"; ln -s "$W/shared-rules" "$d/.claude/rules"; unchanged "$d" install "$d"
+d=$(newrepo rfile); mkdir "$d/.claude"; echo x > "$d/.claude/rules"; unchanged "$d" install "$d"
+d=$(newrepo dirkit); mkdir -p "$d/docs-meta/runbook.md"; unchanged "$d" install "$d"
+d=$(newrepo broken); install "$d"; ln -s /nowhere "$d/.claude/rules/gone.md"; check "broken rule link doesn't block uninstall" kitcmd "$d" uninstall --apply
+d=$(newrepo crhook); install "$d"; sed -i '' $'s/$/\r/' "$d/.claude/hooks/fx-gradle.sh"; install "$d"
+nocheck "CRLF hook repaired" grep -q $'\r' "$d/.claude/hooks/fx-gradle.sh"
+d=$(newrepo tl); install "$d"; rm -rf "$d/tasks"; mkdir -p "$W/ext-tasks"; echo T > "$W/ext-tasks/t"; ln -s "$W/ext-tasks" "$d/tasks"
+check "uninstall with linked tasks" kitcmd "$d" uninstall --apply --remove tasks --remove nonsense
+check "unknown name reported" has "$W/last.log" "Unknown --remove name"; check "link target untouched" test -f "$W/ext-tasks/t"
+d=$(newrepo again); install "$d"; (cd "$d" && FENIX_FAIL_AFTER=10 python3 -I .claude/hooks/fx-kit.py uninstall --apply >/dev/null 2>&1)
+check "interrupted uninstall can be re-run" kitcmd "$d" uninstall --apply
 
 # --- zip --------------------------------------------------------------------
 echo "== install from the zip"
