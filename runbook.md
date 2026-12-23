@@ -112,7 +112,7 @@ No `<module>/docs/` folders — by design. The map points into the code; agents 
 
 Every agent has an editable `<name>-rules.md`. `/fx-agent rules` lists them.
 
-**Gradle.** Worker and tester run Gradle through `.claude/hooks/fx-gradle.sh`, which accepts compile, test, `help` and `projects` only, and runs a task name only if Gradle resolves it exactly. `/fx-init` offers to allow it without a prompt, in `.claude/settings.local.json`, only on your yes. It is not a sandbox: Gradle still runs whatever your build files and tests contain.
+**Gradle.** Worker and tester run Gradle through `.claude/hooks/fx-gradle.sh`, which accepts compile and test tasks, `link*Framework*`, `detekt`, `lint*`, `ktlintCheck`, `verify*Migration`, `help` and `projects`. It refuses publish, install, deploy and device tasks and anything that rewrites sources or baselines (`lintFix`, `updateLintBaseline`, `*Format`), and runs a task name only if it is exact. If your build turns on auto-correct for detekt or ktlint, those checks can still rewrite sources. `/fx-init` offers to allow it without a prompt, in `.claude/settings.local.json`, only on your yes. It is not a sandbox: Gradle still runs whatever your build files and tests contain.
 
 ---
 

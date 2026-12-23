@@ -66,7 +66,7 @@ Output the whole plan, then stop and wait. Nothing is written before this approv
 - `docs/info.md` draft, if flagged. `CLAUDE.md` `Stack` and `Local environment` text, if flagged.
 - `git-workflow.md` lines marked "edit me": the value inferred from `git log` and branch names. Lines history can't answer go into one question; unanswered lines are deleted.
 - If `_claude_backup/` exists: offer a `permissions.deny` entry `Read(./_claude_backup/**)` for `.claude/settings.local.json`, added only on an explicit yes.
-- The Gradle permission offer (Gradle projects): show these rules for `.claude/settings.local.json`, say that Gradle runs whatever the build files and tests contain. They are added only on an explicit yes, keeping existing settings.
+- The Gradle permission offer (Gradle projects): show these rules for `.claude/settings.local.json`, say that the wrapper runs compile, test and check tasks only, and that Gradle runs whatever the build files and tests contain. They are added only on an explicit yes, keeping existing settings.
   ```
   Bash(bash .claude/hooks/fx-gradle.sh *)
   Bash(bash .claude/hooks/fx-snapshot.sh *)

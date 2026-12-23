@@ -438,6 +438,10 @@ check "worker reads the diff on recover" has "$SRC/claude-agents/worker.md" "Wit
 check "blocked resume asks first" has "$SRC/claude-commands/fx-task.md" "ask the developer for the answer first"
 d=$(newrepo dispinst); install "$d"; check "dispatch script installed" test -x "$d/.claude/hooks/fx-dispatch.sh"
 
+echo "== KMP checks allowed, rewriting and publishing refused"
+for t in linkDebugFrameworkIosArm64 :shared:linkReleaseFrameworkIosSimulatorArm64 detekt :app:lintDebug lint lintRelease ktlintCheck verifySqlDelightMigration :db:verifyCommonMainDatabaseMigration; do check "allows $t" gw "$t"; done
+for t in lintFix lintFixDebug updateLintBaseline updateLintBaselineDebug detektBaseline ktlintFormat lintFormat lintPublish linkDebugExecutableMacosArm64 verifyPaparazziDebug publishFrameworkToMaven installDist connectedDebugAndroidTest deviceCheck; do nocheck "refuses $t" gw "$t"; done
+
 # --- zip --------------------------------------------------------------------
 echo "== install from the zip"
 check "zip list matches its files" bash -c "mkdir '$W/v' && cd '$W/v' && unzip -q '$W/src/dist/p3-fenix-$VER.zip' && cd p3-fenix-$VER && python3 -I claude-hooks/fx-kit.py list --kit . --version $VER | cmp - fenix-files.txt"

@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Runs compile and test Gradle tasks only, so it can be allowed without a prompt.
+# Runs compile, test and check Gradle tasks only, so it can be allowed without a prompt.
 # Full output goes to a log under .git/; errors and the summary are printed.
 # Usage: fx-gradle.sh [-C <worktree>] <task>... [--tests <filter>]
 #        fx-gradle.sh help --task <task> | projects
@@ -7,15 +7,18 @@
 # Gradle still runs whatever the build files and tests contain: not a sandbox.
 set -euo pipefail
 
-refuse() { echo "fx-gradle: refused '$1' (compile, test, help and projects only)" >&2; exit 2; }
+refuse() { echo "fx-gradle: refused '$1' (compile, test, check, help and projects only)" >&2; exit 2; }
 
 allowed_task() {
   local name="${1##*:}"
   case "$name" in
     # these act on devices or publish
     publish*|upload*|deploy*|release*|install*|uninstall*|connected*|device*|*AndroidTest) return 1 ;;
+    # these rewrite sources or baselines, or publish under a lint/verify name
+    lintFix*|*Baseline*|*Format*|*Publish*|*Upload*|*Deploy*) return 1 ;;
   esac
-  [[ "$name" =~ ^(help|projects|test|allTests|compile[A-Z][A-Za-z0-9]*|[a-z][A-Za-z0-9]*Test)$ ]]
+  [[ "$name" =~ ^(help|projects|test|allTests|compile[A-Z][A-Za-z0-9]*|[a-z][A-Za-z0-9]*Test)$ ]] ||
+  [[ "$name" =~ ^(link[A-Za-z0-9]*Framework[A-Za-z0-9]*|detekt|lint([A-Z][A-Za-z0-9]*)?|ktlintCheck|verify[A-Za-z0-9]*Migration)$ ]]
 }
 
 # -C runs in another worktree of this repository, nowhere else.

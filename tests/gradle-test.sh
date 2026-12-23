@@ -44,6 +44,7 @@ KTS
     for pass in first second; do   # second pass reuses a stored configuration
       expect 0 ":app:test :lib:test" test
       expect 0 ":app:test" :app:test
+      expect 0 ":app:detekt :app:lintDebug" lintDebug detekt
       expect 0 ":lib:test" lib:test
     done
     expect 2 - pubTest
