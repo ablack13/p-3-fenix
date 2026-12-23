@@ -16,7 +16,7 @@ p3-fenix-<version>/
 │   └── legacy/                  ← 3.2.0 and 4.0.0 file hashes, for migration
 ├── claude-hooks/
 │   ├── fx-kit.py                ← install, upgrade, migration, status, uninstall
-│   └── fx-*.sh                  ← Gradle wrapper, module list, code guard, write guard
+│   └── fx-*.sh                  ← Gradle wrapper, module list, guards, task phase, baseline and dispatch
 ├── claude-commands/
 │   ├── fx-init.md               ← /fx-init (repo map + rules scaffolding; upgrade mode)
 │   ├── fx-info.md               ← /fx-info
@@ -46,6 +46,7 @@ p3-fenix-<version>/
 
 - **No more `.fenix-manifest.json`.** `docs-meta/fenix-files.txt` (version + hash per kit file) replaces it, and per-version upgrade JSON is gone.
 - **Install no longer moves your `.claude/` or `CLAUDE.md` aside.** Fenix adds its files next to yours and one marked block to your `CLAUDE.md`. Name clashes stop the install.
+- **Upgrading from 3.2.0 or 4.0.0 asks two questions about `CLAUDE.md`** and changes nothing until you answer: whether to add your pre-Fenix text back, and whether to keep old Fenix sections you edited.
 - **`fenix-conventions.md` is gone;** its content is in the Fenix block.
 - **New agent contracts and file formats.** Every agent replies with a `STATUS:` line; `architect-plan.md`, `worker-log.md` and `tester-review.md` have new layouts. Finish or close open tasks before upgrading.
 - **Agents pin their models:** architect on Opus, worker and tester on Sonnet (the plan can pick Opus for risky work).
