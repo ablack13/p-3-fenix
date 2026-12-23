@@ -529,8 +529,8 @@ check "worker skips only unchanged done items" has "$SRC/claude-agents/worker.md
 nocheck "fx-task still skips by id alone" grep -qE 'keeps done items' "$SRC/claude-commands/fx-task.md"
 
 echo "== KMP checks allowed, rewriting and publishing refused"
-for t in linkDebugFrameworkIosArm64 :shared:linkReleaseFrameworkIosSimulatorArm64 detekt :app:lintDebug lint lintRelease ktlintCheck verifySqlDelightMigration :db:verifyCommonMainDatabaseMigration; do check "allows $t" gw "$t"; done
-for t in lintFix lintFixDebug updateLintBaseline updateLintBaselineDebug detektBaseline ktlintFormat lintFormat lintPublish linkDebugExecutableMacosArm64 verifyPaparazziDebug publishFrameworkToMaven installDist connectedDebugAndroidTest deviceCheck; do nocheck "refuses $t" gw "$t"; done
+for t in detektMain detektMetadataCommonMain :app:detektAndroidDebug :inc:core:detektJvmMain linkDebugFrameworkIosArm64 :shared:linkReleaseFrameworkIosSimulatorArm64 detekt :app:lintDebug lint lintRelease ktlintCheck verifySqlDelightMigration :db:verifyCommonMainDatabaseMigration; do check "allows $t" gw "$t"; done
+for t in detektBaselineMain detektGenerateConfig detektFormat detektMainBaseline lintFix lintFixDebug updateLintBaseline updateLintBaselineDebug detektBaseline ktlintFormat lintFormat lintPublish linkDebugExecutableMacosArm64 verifyPaparazziDebug publishFrameworkToMaven installDist connectedDebugAndroidTest deviceCheck; do nocheck "refuses $t" gw "$t"; done
 
 echo "== rules loading text"
 for f in runbook.md templates/rules-module.md "P-3 (Fenix)- READ BEFORE FIRST.md"; do nocheck "$f still says read only" grep -qE 'matching READ|is READ|not on write' "$SRC/$f"; done

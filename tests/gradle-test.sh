@@ -23,7 +23,19 @@ n=0
 for wrapper in "$@"; do
   for cache in false true; do
     n=$((n+1)); P="$W/p$n"; mkdir -p "$P/app" "$P/lib"; cp -R "$wrapper/gradlew" "$wrapper/gradle" "$P/"; cd "$P"
-    echo 'include("app", "lib")' > settings.gradle.kts
+    printf 'include("app", "lib")\nincludeBuild("inc")\n' > settings.gradle.kts
+    mkdir -p inc/core; echo 'include("core")' > inc/settings.gradle.kts
+    cat > inc/build.gradle.kts <<'KTS'
+subprojects {
+    listOf("test", "iosTestFlightUpload", "detektMain").forEach { name ->
+        tasks.register(name) {
+            val out = rootDir.resolve("../ran.txt")
+            val id = ":inc" + path
+            doLast { out.appendText(id + "\n") }
+        }
+    }
+}
+KTS
     echo "org.gradle.configuration-cache=$cache" > gradle.properties
     cat > build.gradle.kts <<'KTS'
 subprojects {
@@ -46,6 +58,8 @@ KTS
       expect 0 ":app:test" :app:test
       expect 0 ":app:detekt :app:lintDebug" lintDebug detekt
       expect 0 ":lib:test" lib:test
+      expect 0 ":inc:core:test" :inc:core:test
+      expect 0 ":inc:core:detektMain :lib:test" inc:core:detektMain lib:test
     done
     expect 2 - pubTest
     expect 2 - iosTest
@@ -53,6 +67,11 @@ KTS
     expect 2 - :app:iosTest
     expect 2 - test iosTest                  # one bad name stops the good one too
     expect 2 - :app:test jvmTest --continue
+    expect 2 - :inc:core:iosTest               # abbreviation inside an included build
+    expect 2 - :lib:test :inc:core:iosTest     # nothing runs in either build
+    expect 2 - :inc:cor:test                   # abbreviated project
+    expect 2 - :in:core:test                   # abbreviated build
+    expect 1 - :inc:core:noSuchTest
     expect 1 - noSuchTest
     expect 0 - help --task :app:test
     expect 0 - projects

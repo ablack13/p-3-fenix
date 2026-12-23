@@ -15,10 +15,10 @@ allowed_task() {
     # these act on devices or publish
     publish*|upload*|deploy*|release*|install*|uninstall*|connected*|device*|*AndroidTest) return 1 ;;
     # these rewrite sources or baselines, or publish under a lint/verify name
-    lintFix*|*Baseline*|*Format*|*Publish*|*Upload*|*Deploy*) return 1 ;;
+    lintFix*|detektGenerate*|*Baseline*|*Format*|*Publish*|*Upload*|*Deploy*) return 1 ;;
   esac
   [[ "$name" =~ ^(help|projects|test|allTests|compile[A-Z][A-Za-z0-9]*|[a-z][A-Za-z0-9]*Test)$ ]] ||
-  [[ "$name" =~ ^(link[A-Za-z0-9]*Framework[A-Za-z0-9]*|detekt|lint([A-Z][A-Za-z0-9]*)?|ktlintCheck|verify[A-Za-z0-9]*Migration)$ ]]
+  [[ "$name" =~ ^(link[A-Za-z0-9]*Framework[A-Za-z0-9]*|detekt([A-Z][A-Za-z0-9]*)?|lint([A-Z][A-Za-z0-9]*)?|ktlintCheck|verify[A-Za-z0-9]*Migration)$ ]]
 }
 
 # -C runs in another worktree of this repository, nowhere else.
@@ -66,19 +66,30 @@ log="$(mktemp "$logs/log.XXXXXX")"
 check=()
 if [[ ${#names[@]} -gt 0 ]]; then
   cat >"$logs/exact-names.gradle" <<'GRADLE'
-if (gradle.parent == null) {
-    gradle.taskGraph.whenReady { graph ->
-        def ran = graph.allTasks.findAll { it.project.gradle.is(gradle) }
-        def skipValue = false
-        def wrong = gradle.startParameter.taskNames.findAll { name ->
-            if (skipValue) { skipValue = false; return false }
-            if (name == '--tests' || name == '--task') { skipValue = true; return false }
-            if (name.startsWith('-') || name == 'help' || name == 'projects') return false
-            if (name.contains(':')) return !graph.hasTask(name.startsWith(':') ? name : ':' + name)
-            return !ran.any { it.name == name }
-        }
-        if (wrong) throw new GradleException("FX_REFUSED ${wrong.join(' ')} (not an exact task name)")
+// Runs in the root build and in every included one: each checks the names that are its own.
+gradle.taskGraph.whenReady { graph ->
+    def root = gradle
+    while (root.parent != null) root = root.parent
+    def included = root.includedBuilds
+    def mine = null
+    if (gradle.parent != null) {
+        def dir = gradle.rootProject.projectDir.canonicalFile
+        mine = included.find { it.projectDir.canonicalFile == dir }?.name
+        if (mine == null) return   // buildSrc and the like can't be named on the command line
     }
+    def ran = graph.allTasks.findAll { it.project.gradle.is(gradle) }
+    def skipValue = false
+    def wrong = root.startParameter.taskNames.findAll { name ->
+        if (skipValue) { skipValue = false; return false }
+        if (name == '--tests' || name == '--task') { skipValue = true; return false }
+        if (name.startsWith('-') || name == 'help' || name == 'projects') return false
+        if (!name.contains(':')) return mine == null && !ran.any { it.name == name }
+        def parts = name.split(':').findAll { it }
+        def owner = included.any { it.name == parts[0] } ? parts[0] : null
+        if (owner != mine) return false
+        return !graph.hasTask(':' + (owner ? parts.drop(1) : parts).join(':'))
+    }
+    if (wrong) throw new GradleException("FX_REFUSED ${wrong.join(' ')} (not an exact task name)")
 }
 GRADLE
   check=(--init-script "$logs/exact-names.gradle")
