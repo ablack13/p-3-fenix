@@ -1,11 +1,11 @@
-# P-3 (Fenix) v4.0.0 — Repo Map + Rules + Dev Team Kit
+# P-3 (Fenix) — Repo Map + Rules + Dev Team Kit
 
 Drop-in starter kit for any multi-module project. A repo map in `CLAUDE.md`, behavior rules in `.claude/rules/`, and a file-based dev-team workflow. Code is the source of truth — no per-module prose docs.
 
 ## Contents
 
 ```
-p3-fenix-4.0.0/
+p3-fenix-<version>/
 ├── README.md                    ← this file
 ├── runbook.md                   ← main runbook (full operational details)
 ├── LICENSE
@@ -87,7 +87,7 @@ This downloads the latest release zip into a temp dir, extracts it, runs the ins
 Pin a specific version:
 
 ```bash
-FENIX_VERSION=4.0.0 bash -c "$(curl -fsSL https://raw.githubusercontent.com/ablack13/p-3-fenix/main/scripts/install-online.sh)"
+FENIX_VERSION=5.0.0 bash -c "$(curl -fsSL https://raw.githubusercontent.com/ablack13/p-3-fenix/main/scripts/install-online.sh)"
 ```
 
 Want to inspect the installer before running? Read it at <https://github.com/ablack13/p-3-fenix/blob/main/scripts/install-online.sh>.
@@ -95,10 +95,10 @@ Want to inspect the installer before running? Read it at <https://github.com/abl
 ### Manual install (download → unzip → run)
 
 ```bash
-curl -LO https://github.com/ablack13/p-3-fenix/releases/download/4.0.0/p3-fenix-4.0.0.zip
-unzip p3-fenix-4.0.0.zip
-./p3-fenix-4.0.0/scripts/setup.sh
-rm -rf p3-fenix-4.0.0 p3-fenix-4.0.0.zip
+curl -LO https://github.com/ablack13/p-3-fenix/releases/download/5.0.0/p3-fenix-5.0.0.zip
+unzip p3-fenix-5.0.0.zip
+./p3-fenix-5.0.0/scripts/setup.sh
+rm -rf p3-fenix-5.0.0 p3-fenix-5.0.0.zip
 ```
 
 ### After install
@@ -194,4 +194,4 @@ Per-agent behavioral rules (architect, worker, tester) include guidance adapted 
 
 ---
 
-*Last updated for: 4.0.0*
+*Last updated for: 5.0.0*

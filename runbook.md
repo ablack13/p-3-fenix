@@ -1,4 +1,4 @@
-# Runbook — P-3 (Fenix) 4.0.0
+# Runbook — P-3 (Fenix)
 
 Codename: **Fenix**
 
@@ -177,4 +177,4 @@ End of `/fx-task new`:
 
 ---
 
-*Last updated for: 4.0.0*
+*Last updated for: 5.0.0*

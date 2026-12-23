@@ -1,6 +1,6 @@
 # P-3 (Fenix) — READ BEFORE FIRST
 
-P-3 (Fenix) v4.0.0 — comprehensive reference for the repo map, rules layer, and file-based dev workflow installed in this repo.
+P-3 (Fenix) — comprehensive reference for the repo map, rules layer, and file-based dev workflow installed in this repo.
 
 This file is the front door. Read it once before doing anything else.
 
@@ -336,7 +336,7 @@ Shows what will be removed and keeps your files unless you say otherwise.
 
 If this is your first time:
 
-1. Run `unzip p3-fenix-4.0.0.zip && ./p3-fenix-4.0.0/scripts/setup.sh` if you haven't (or the one-command installer).
+1. Run `unzip p3-fenix-<version>.zip && ./p3-fenix-<version>/scripts/setup.sh` if you haven't (or the one-command installer).
 2. Run `/fx-init` — generates the repo map, drafts `info.md`, suggests per-module rules.
 3. Edit `.claude/rules/git-workflow.md` — fill in your commit/PR/branch conventions (it ships with placeholders).
 4. Run `/fx-info` — confirm the map is populated and rules are in place.
@@ -347,4 +347,4 @@ After a few cycles, the kit fades into the background. The map stays small, rule
 
 ---
 
-*Last updated for: 4.0.0*
+*Last updated for: 5.0.0*

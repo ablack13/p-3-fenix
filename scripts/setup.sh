@@ -10,7 +10,7 @@
 
 set -euo pipefail
 
-FENIX_VERSION="4.0.0"
+FENIX_VERSION="5.0.0"
 KIT_NAME="p3-fenix-${FENIX_VERSION}"
 
 fail() { printf '✗ %s\n' "$1" >&2; exit 1; }
