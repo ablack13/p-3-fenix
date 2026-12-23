@@ -1,0 +1,263 @@
+#!/usr/bin/env bash
+# Install, upgrade, migration and uninstall tests. Temp repos only.
+#   tests/install-test.sh            (needs tags 3.2.0 and 4.0.0, git, python3, zip, rsync)
+set -uo pipefail
+
+SRC="$(cd "$(dirname "$0")/.." && pwd)"
+W="$(mktemp -d /tmp/fenix-test.XXXXXX)"
+trap 'rm -rf "$W"' EXIT
+PASS=0; FAIL=0
+ok()    { PASS=$((PASS+1)); }
+bad()   { FAIL=$((FAIL+1)); printf 'FAIL: %s\n' "$1"; }
+check() { local m="$1"; shift; if "$@" >/dev/null 2>&1; then ok; else bad "$m"; fi; }
+nocheck() { local m="$1"; shift; if "$@" >/dev/null 2>&1; then bad "$m"; else ok; fi; }
+has()   { grep -qF -- "$2" "$1"; }
+g()     { git -c user.name=t -c user.email=t@t "$@"; }
+tree()  { (cd "$1" && find . -path ./.git -prune -o -type f -print0 | sort -z | xargs -0 shasum; find . -path ./.git -prune -o -type d -print | sort); }
+
+VER="$(sed -nE 's/^FENIX_VERSION="([^"]+)"/\1/p' "$SRC/scripts/setup.sh")"
+
+# --- kits -------------------------------------------------------------------
+# New kit, built from a copy of the working tree (tracked + new files).
+mkdir -p "$W/src"; (cd "$SRC" && git ls-files -co --exclude-standard -z | while IFS= read -r -d '' f; do
+  [[ -f "$f" && "$f" != *prompt* ]] && printf '%s\0' "$f"; done | rsync -a --from0 --files-from=- ./ "$W/src/")
+(cd "$W/src" && git init -q && git add -A && g commit -qm src && /bin/bash build/make-zip.sh >"$W/build.log" 2>&1) || { cat "$W/build.log"; exit 1; }
+KIT="$W/src/dist/p3-fenix-$VER"
+for t in 3.2.0 4.0.0; do mkdir -p "$W/old"; git -C "$SRC" archive --prefix="p3-fenix-$t/" "refs/tags/$t" | tar -x -C "$W/old"; done
+
+newrepo() { local d="$W/r/$1"; rm -rf "$d"; mkdir -p "$d"; (cd "$d" && git init -q && echo code > App.kt && git add -A && g commit -qm init); echo "$d"; }
+install() { local d="$1"; shift; (cd "$d" && /bin/bash "$KIT/scripts/setup.sh" "$@" >"$W/last.log" 2>&1); }
+old()     { (cd "$2" && /bin/bash "$W/old/p3-fenix-$1/scripts/setup.sh" >"$W/old.log" 2>&1) || bad "old $1 setup failed"; }
+kitcmd()  { (cd "$1" && shift && python3 -I .claude/hooks/fx-kit.py "$@" >"$W/last.log" 2>&1); }
+
+# --- fresh ------------------------------------------------------------------
+echo "== fresh: empty repo"
+d=$(newrepo empty); check "install" install "$d"
+check "list written" test -f "$d/docs-meta/fenix-files.txt"
+check "no manifest" test ! -e "$d/.fenix-manifest.json"
+check "hook executable" test -x "$d/.claude/hooks/fx-gradle.sh"
+check "info rendered" has "$d/docs/info.md" "> empty —"
+kitcmd "$d" status; check "status clean" has "$W/last.log" "0 changed, 0 missing"
+
+echo "== fresh: existing user files"
+d=$(newrepo mine); mkdir -p "$d/.claude/commands" "$d/.claude/agents"
+printf '# Mine\n\nmy rule\n' > "$d/CLAUDE.md"; echo "agents doc" > "$d/AGENTS.md"
+echo '{"permissions":{"deny":["Read(secret)"]}}' > "$d/.claude/settings.json"
+echo "my cmd" > "$d/.claude/commands/deploy.md"
+check "install" install "$d"
+check "user text kept" has "$d/CLAUDE.md" "my rule"
+check "block added" has "$d/CLAUDE.md" "FENIX:BEGIN"
+check "map added" has "$d/CLAUDE.md" "FENIX:MAP:END"
+check "AGENTS imported" has "$d/CLAUDE.md" "@AGENTS.md"
+check "settings untouched" has "$d/.claude/settings.json" "Read(secret)"
+check "command untouched" has "$d/.claude/commands/deploy.md" "my cmd"
+check "CLAUDE.md backed up" has "$d/_claude_backup/$VER-upgrade/CLAUDE.md" "my rule"
+check "backup ignored" has "$d/.gitignore" "_claude_backup/"
+tree "$d" > "$W/a"; check "re-run" install "$d"; tree "$d" > "$W/b"
+check "re-run changes nothing" cmp "$W/a" "$W/b"
+
+echo "== fresh: name conflicts"
+d=$(newrepo clash); mkdir -p "$d/.claude/commands" "$d/.claude/agents"
+echo "my task" > "$d/.claude/commands/fx-task.md"
+printf -- '---\nname: tester\n---\nmine\n' > "$d/.claude/agents/qa.md"
+tree "$d" > "$W/a"; nocheck "stops" install "$d"; tree "$d" > "$W/b"
+check "nothing changed" cmp "$W/a" "$W/b"
+check "lists command" has "$W/last.log" ".claude/commands/fx-task.md"
+check "lists agent name" has "$W/last.log" ".claude/agents/qa.md"
+check "skip + replace" install "$d" --skip .claude/commands/fx-task.md --replace .claude/agents/qa.md
+check "skipped stays" has "$d/.claude/commands/fx-task.md" "my task"
+check "replaced is backed up" has "$d/_claude_backup/$VER-upgrade/.claude/agents/qa.md" "mine"
+kitcmd "$d" uninstall --apply; check "skipped survives uninstall" has "$d/.claude/commands/fx-task.md" "my task"
+
+echo "== fresh: '&' and backslash in directory name"
+d=$(newrepo 'a&b\c'); check "install" install "$d"
+check "name in CLAUDE.md" has "$d/CLAUDE.md" '# a&b\c'
+check "name in info.md" has "$d/docs/info.md" '> a&b\c —'
+
+# --- the old bug ------------------------------------------------------------
+echo "== old bug: 3.2.0 -> 4.0.0 interrupted, re-run"
+d=$(newrepo bug); old 3.2.0 "$d"; echo "MY EDIT" >> "$d/CLAUDE.md"
+chmod 000 "$W/old/p3-fenix-4.0.0/claude-commands/fx-info.md"   # cp fails here, after CLAUDE.md was replaced
+(cd "$d" && /bin/bash "$W/old/p3-fenix-4.0.0/scripts/setup.sh" >"$W/old.log" 2>&1) && bad "4.0.0 should have failed midway"
+chmod 644 "$W/old/p3-fenix-4.0.0/claude-commands/fx-info.md"
+old 4.0.0 "$d"
+if grep -rqF "MY EDIT" "$d"; then bad "4.0.0 did not lose the edit (bug not reproduced)"; else ok; echo "   reproduced: 4.0.0 loses the edit"; fi
+
+# --- migrations -------------------------------------------------------------
+prepare() { # prepare <version> <name> <edits:0|1>
+  local d; d=$(newrepo "$2")
+  mkdir -p "$d/.claude/commands" "$d/.claude/agents"
+  printf '# Mine\n\nORIGINAL-CLAUDE\n' > "$d/CLAUDE.md"
+  echo '{"permissions":{"deny":["Read(secret)"]},"hooks":{"Stop":[{"x":1}]}}' > "$d/.claude/settings.json"
+  echo "USER-CMD" > "$d/.claude/commands/deploy.md"; echo "USER-AGENT" > "$d/.claude/agents/helper.md"
+  old "$1" "$d"
+  if [[ $3 == 1 ]]; then
+    printf '\n## My notes\n\nEDIT-CLAUDE\n' >> "$d/CLAUDE.md"
+    echo "EDIT-INFO" >> "$d/docs/info.md"
+    echo "EDIT-AGENTRULES" >> "$d/.claude/agents/worker-rules.md"
+    echo "EDIT-AGENT" >> "$d/.claude/agents/tester.md"
+    echo "EDIT-RUNBOOK" >> "$d/docs-meta/runbook.md"
+    mkdir -p "$d/tasks/old"; echo "EDIT-TASK" > "$d/tasks/old/task.md"
+    echo '{"permissions":{"allow":["Bash(EDIT-LOCAL)"]}}' > "$d/.claude/settings.local.json"
+    [[ $1 == 4.0.0 ]] && { sed -i '' 's/^<!-- Filled by \/fx-init: task-type.*/- EDIT-MAP: `App.kt`/' "$d/CLAUDE.md"; echo "EDIT-RULE" >> "$d/.claude/rules/git-workflow.md"; echo "EDIT-CONV" >> "$d/.claude/rules/fenix-conventions.md"; }
+    [[ $1 == 3.2.0 ]] && echo "EDIT-STYLE" >> "$d/docs/STYLE.md"
+  fi
+  return 0
+}
+survive() { # survive <dir> <version> <edits>
+  local d="$1" m
+  for m in ORIGINAL-CLAUDE USER-CMD USER-AGENT; do check "$m lost" grep -rqF "$m" "$d"; done
+  check "original text live" has "$d/CLAUDE.md" ORIGINAL-CLAUDE
+  check "command live" has "$d/.claude/commands/deploy.md" USER-CMD
+  check "agent live" has "$d/.claude/agents/helper.md" USER-AGENT
+  check "deny live" has "$d/.claude/settings.json" 'Read(secret)'
+  check "hook live" has "$d/.claude/settings.json" '"Stop"'
+  check "manifest archived" test ! -e "$d/.fenix-manifest.json"
+  check "manifest kept" test -f "$d/_claude_backup/$VER-upgrade/.fenix-manifest.json"
+  check "list written" test -f "$d/docs-meta/fenix-files.txt"
+  check "one block" test "$(grep -c 'FENIX:BEGIN' "$d/CLAUDE.md")" = 1
+  check "one map" test "$(grep -c 'FENIX:MAP:END' "$d/CLAUDE.md")" = 1
+  check "one restore" test "$(grep -c 'ORIGINAL-CLAUDE' "$d/CLAUDE.md")" = 1
+  kitcmd "$d" status; check "no kit file missing" has "$W/last.log" "0 missing"
+  if [[ $3 == 1 ]]; then
+    for m in EDIT-CLAUDE EDIT-INFO EDIT-AGENTRULES EDIT-AGENT EDIT-RUNBOOK EDIT-TASK EDIT-LOCAL; do check "$m lost" grep -rqF "$m" "$d"; done
+    check "notes live" has "$d/CLAUDE.md" EDIT-CLAUDE
+    check "info live" has "$d/docs/info.md" EDIT-INFO
+    check "agent rules live" has "$d/.claude/agents/worker-rules.md" EDIT-AGENTRULES
+    check "new agent rules beside" test -f "$d/.claude/agents/worker-rules.md.new"
+    check "task live" has "$d/tasks/old/task.md" EDIT-TASK
+    if [[ $2 == 4.0.0 ]]; then
+      check "map live" has "$d/CLAUDE.md" EDIT-MAP
+      check "git rule live" has "$d/.claude/rules/git-workflow.md" EDIT-RULE
+      check "edited conventions live" has "$d/.claude/rules/fenix-conventions.md" EDIT-CONV
+    else
+      check "style archived" grep -rqF EDIT-STYLE "$d/_claude_backup"
+    fi
+  elif [[ $2 == 4.0.0 ]]; then
+    check "conventions retired" test ! -e "$d/.claude/rules/fenix-conventions.md"
+  else
+    check "old agents gone" test ! -e "$d/.claude/agents/module-auditor.md"
+    check "old command gone" test ! -e "$d/.claude/commands/fx-doc.md"
+    check "old routing gone" bash -c "! grep -q 'task-router' '$d/CLAUDE.md'"
+  fi
+}
+for v in 3.2.0 4.0.0; do
+  for e in 0 1; do
+    echo "== migrate $v edits=$e"
+    prepare "$v" "m$v-$e" "$e"; d="$W/r/m$v-$e"
+    check "migrate" install "$d"; survive "$d" "$v" "$e"
+    tree "$d" > "$W/a"; install "$d"; tree "$d" > "$W/b"; check "re-run changes nothing" cmp "$W/a" "$W/b"
+  done
+  echo "== migrate $v interrupted at every step"
+  prepare "$v" "base$v" 1; base="$W/r/base$v"
+  for manifest in kept gone; do
+    n=0
+    while :; do
+      d="$W/r/int"; rm -rf "$d"; cp -R "$base" "$d"
+      if (cd "$d" && FENIX_FAIL_AFTER=$n /bin/bash "$KIT/scripts/setup.sh" >"$W/int.log" 2>&1); then break; fi
+      grep -q FENIX_FAIL_AFTER "$W/int.log" || { bad "step $n: unexpected failure"; tail -5 "$W/int.log"; break; }
+      if [[ $manifest == gone ]]; then
+        # no manifest left to read: must still finish, or change nothing and say so
+        rm -f "$d/.fenix-manifest.json"
+      fi
+      before=$FAIL
+      if install "$d"; then
+        if [[ $manifest == kept ]]; then survive "$d" "$v" 1
+        else for m in ORIGINAL-CLAUDE USER-CMD EDIT-CLAUDE EDIT-AGENT EDIT-AGENTRULES EDIT-TASK EDIT-RUNBOOK; do check "$m lost" grep -rqF "$m" "$d"; done; fi
+      else bad "re-run failed"; tail -5 "$W/last.log"; fi
+      (( FAIL > before )) && { echo "   ^ $v, manifest $manifest, interrupted before change $n"; break; }
+      n=$((n+1)); (( n > 200 )) && { bad "runaway"; break; }
+    done
+    echo "   manifest $manifest: $n interruption points"
+  done
+  for how in missing broken; do
+    echo "== migrate $v with $how manifest"
+    prepare "$v" "nm$v-$how" 1; d="$W/r/nm$v-$how"
+    if [[ $how == missing ]]; then rm "$d/.fenix-manifest.json"; else echo '{oops' > "$d/.fenix-manifest.json"; fi
+    check "migrate" install "$d"
+    check "detected $v" has "$W/last.log" "migrate: $v"
+    for m in ORIGINAL-CLAUDE USER-CMD EDIT-CLAUDE EDIT-AGENT EDIT-INFO; do check "$m lost" grep -rqF "$m" "$d"; done
+  done
+done
+echo "== unknown install"
+d=$(newrepo unknown); mkdir -p "$d/.claude/commands"; echo x > "$d/.claude/commands/fx-task.md"; echo '{' > "$d/.fenix-manifest.json"
+tree "$d" > "$W/a"; nocheck "refuses" install "$d"; tree "$d" > "$W/b"; check "nothing changed" cmp "$W/a" "$W/b"
+echo "== 3.1.0 refused"
+d=$(newrepo v31); echo '{"fenix_version":"3.1.0","actions":[]}' > "$d/.fenix-manifest.json"
+nocheck "refuses" install "$d"; check "says go through 3.2.0" has "$W/last.log" "3.2.0 first"
+
+# --- future upgrade ---------------------------------------------------------
+echo "== $VER -> 9.9.9 adds, changes, removes"
+cp -R "$KIT" "$W/next"
+echo "# new" > "$W/next/claude-hooks/fx-new.sh"
+echo "changed runbook" >> "$W/next/runbook.md"
+echo "changed rules" >> "$W/next/claude-agents/tester-rules.md"
+rm "$W/next/claude-commands/fx-agent.md"
+python3 -I "$W/next/claude-hooks/fx-kit.py" list --kit "$W/next" --version 9.9.9 > "$W/next/fenix-files.txt"
+for e in 0 1; do
+  d=$(newrepo "up$e"); install "$d"; printf '\nMY-NOTE\n' >> "$d/CLAUDE.md"
+  if [[ $e == 1 ]]; then echo EDIT-RB >> "$d/docs-meta/runbook.md"; echo EDIT-AG >> "$d/.claude/commands/fx-agent.md"; echo EDIT-TR >> "$d/.claude/agents/tester-rules.md"; echo EDIT-WR >> "$d/.claude/agents/worker-rules.md"; fi
+  check "upgrade" bash -c "cd '$d' && /bin/bash '$W/next/scripts/setup.sh'"
+  check "added" test -f "$d/.claude/hooks/fx-new.sh"
+  check "removed" test ! -e "$d/.claude/commands/fx-agent.md"
+  check "note kept" has "$d/CLAUDE.md" MY-NOTE
+  check "version" grep -qx 9.9.9 "$d/docs-meta/fenix-files.txt"
+  if [[ $e == 0 ]]; then
+    check "changed" has "$d/docs-meta/runbook.md" "changed runbook"
+    check "no backups needed" test ! -e "$d/_claude_backup"
+  else
+    check "edited file updated" has "$d/docs-meta/runbook.md" "changed runbook"
+    check "edit backed up" has "$d/_claude_backup/9.9.9-upgrade/docs-meta/runbook.md" EDIT-RB
+    check "removed edit backed up" has "$d/_claude_backup/9.9.9-upgrade/.claude/commands/fx-agent.md" EDIT-AG
+    check "tuned rules kept" has "$d/.claude/agents/tester-rules.md" EDIT-TR
+    check "new rules beside" has "$d/.claude/agents/tester-rules.md.new" "changed rules"
+    check "unchanged-in-kit edit kept" has "$d/.claude/agents/worker-rules.md" EDIT-WR
+  fi
+  nocheck "no downgrade" install "$d"
+done
+echo "== backups are never overwritten"
+d=$(newrepo bk); printf 'one\n' > "$d/CLAUDE.md"; install "$d"
+printf 'two\n' > "$d/CLAUDE.md"; rm "$d/docs-meta/fenix-files.txt"; install "$d"
+check "first kept" has "$d/_claude_backup/$VER-upgrade/CLAUDE.md" one
+check "second numbered" has "$d/_claude_backup/$VER-upgrade/CLAUDE.md.1" two
+
+# --- uninstall --------------------------------------------------------------
+echo "== uninstall keeps user content, reinstall works"
+d=$(newrepo un); printf 'KEEP-ME\n' > "$d/CLAUDE.md"; mkdir -p "$d/.claude"; echo '{"a":1}' > "$d/.claude/settings.json"; install "$d"
+echo EDIT >> "$d/docs-meta/runbook.md"; mkdir -p "$d/tasks/t1"; echo T > "$d/tasks/t1/task.md"
+printf -- '---\npaths:\n  - "x/**"\n---\n<!-- fenix:generated -->\n' > "$d/.claude/rules/core.md"; echo mine > "$d/.claude/rules/own.md"
+echo '{"b":2}' > "$d/.claude/settings.local.json"
+tree "$d" > "$W/a"; kitcmd "$d" uninstall; tree "$d" > "$W/b"; check "preview changes nothing" cmp "$W/a" "$W/b"
+check "uninstall" kitcmd "$d" uninstall --apply
+check "kit removed" test ! -e "$d/.claude/commands/fx-task.md"
+check "hooks dir pruned" test ! -e "$d/.claude/hooks"
+check "changed kept" has "$d/docs-meta/runbook.md" EDIT
+check "info kept" test -f "$d/docs/info.md"
+check "task kept" test -f "$d/tasks/t1/task.md"
+check "generated rule kept" test -f "$d/.claude/rules/core.md"
+check "own rule kept" test -f "$d/.claude/rules/own.md"
+check "settings kept" has "$d/.claude/settings.local.json" '"b"'
+check "CLAUDE text kept" has "$d/CLAUDE.md" KEEP-ME
+nocheck "block removed" has "$d/CLAUDE.md" FENIX:
+check "reinstall" install "$d" --replace docs-meta/runbook.md
+check "reinstalled" test -f "$d/.claude/commands/fx-task.md"
+kitcmd "$d" uninstall --apply --remove docs/info.md --remove tasks --remove .claude/rules/core.md
+check "chosen removed" test ! -e "$d/docs/info.md" -a ! -e "$d/tasks" -a ! -e "$d/.claude/rules/core.md"
+
+echo "== uninstall with nothing of the user's"
+d=$(newrepo clean); install "$d"; kitcmd "$d" uninstall --apply --remove docs/info.md --remove docs/DISCLAIMER.md --remove .claude/rules/git-workflow.md
+check "CLAUDE.md gone" test ! -e "$d/CLAUDE.md"
+check "only code left" bash -c "cd '$d' && test \"\$(find . -path ./.git -prune -o -type f -print)\" = ./App.kt"
+
+echo "== uninstall without list"
+d=$(newrepo nolist); install "$d"; rm "$d/docs-meta/fenix-files.txt"
+nocheck "stops" kitcmd "$d" uninstall --apply; check "explains restore" has "$W/last.log" "git checkout"
+
+# --- zip --------------------------------------------------------------------
+echo "== install from the zip"
+d=$(newrepo zip); unzip -q "$W/src/dist/p3-fenix-$VER.zip" -d "$W/z"
+check "zip install" bash -c "cd '$d' && /bin/bash '$W/z/p3-fenix-$VER/scripts/setup.sh'"
+check "no dev files in zip" bash -c "! unzip -l '$W/src/dist/p3-fenix-$VER.zip' | grep -E 'prompt|/tests/|/build/|\.git/'"
+
+echo; echo "passed: $PASS  failed: $FAIL"
+(( FAIL == 0 ))
