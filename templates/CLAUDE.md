@@ -6,12 +6,14 @@
 
 ## Session bootstrap
 
-Bootstrap messages live in `docs/DISCLAIMER.md`. Output the blockquote content under each section verbatim:
+Main session only; subagents skip this section. The messages are imported below, so don't read the file again. Output the blockquote content under each section verbatim:
 
-- **BEFORE any tool calls** in a new session — output the blockquote(s) under `## Pre-bootstrap`.
-- **AFTER the first response that performs project work** — output the blockquote(s) under `## Post-bootstrap`.
+- **BEFORE any tool calls** in a new session — the blockquote(s) under `## Pre-bootstrap`.
+- **AFTER the first response that performs project work** — the blockquote(s) under `## Post-bootstrap`.
 
-If `docs/DISCLAIMER.md` is missing, or a section has no blockquote content, skip that output silently. Edit `docs/DISCLAIMER.md` to customize the ritual.
+A missing file or an empty section means no output. Edit `docs/DISCLAIMER.md` to customize the ritual.
+
+@docs/DISCLAIMER.md
 
 ## Backup folder
 
