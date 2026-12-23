@@ -1,3 +1,7 @@
+---
+description: 'Show Fenix status (read-only)'
+---
+
 # /fx-info — Status check
 
 Read-only. Don't trigger anything. Cheap status output.
@@ -12,7 +16,7 @@ Read-only. Don't trigger anything. Cheap status output.
    - `tasks/`
    - `.fenix-manifest.json`
 
-2. Check the repo map in `CLAUDE.md`: locate `FENIX:MAP:START`/`END` markers. Count non-comment content lines between them. Empty → map not generated yet. Count `### Modules` entries if present.
+2. Check the repo map in `CLAUDE.md`: locate `FENIX:MAP:START`/`END` markers. Count the lines between them, ignoring headings, comments and blank lines. Zero → map not generated yet. Count `### Modules` entries if present.
 
 3. If `docs/info.md` exists, extract the first blockquote after the H1 title — that's the summary.
 

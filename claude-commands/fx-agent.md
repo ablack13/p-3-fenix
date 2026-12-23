@@ -1,3 +1,7 @@
+---
+description: 'List Fenix agents and their editable rules files'
+---
+
 # /fx-agent — Agent management
 
 Subcommand requested: $ARGUMENTS

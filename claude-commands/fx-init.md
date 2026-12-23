@@ -1,3 +1,8 @@
+---
+description: 'Generate or refresh the repo map and rules; "upgrade" updates the kit'
+disable-model-invocation: true
+---
+
 # /fx-init — Generate the repo map + scaffold rules
 
 Bootstrap or refresh the P-3 v4 context system: the repo map inside `CLAUDE.md`, the `.claude/rules/` files, and `docs/info.md`. Idempotent — safe to re-run; a re-run refreshes the map and fills gaps. Text between the map markers is regenerated, so manual notes belong outside them; nothing else you wrote is overwritten.

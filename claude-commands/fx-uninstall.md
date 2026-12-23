@@ -1,3 +1,8 @@
+---
+description: 'Remove Fenix files from this repo'
+disable-model-invocation: true
+---
+
 # /fx-uninstall — Remove all Fenix files
 
 Manifest-driven removal of every file Fenix created in this repo. Restores any pre-existing files that were moved into `_claude_backup/` during install.

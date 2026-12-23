@@ -1,3 +1,8 @@
+---
+description: 'Navigate a task, or run it through architect, worker and tester'
+disable-model-invocation: true
+---
+
 # /fx-task — Task navigation and dev workflow
 
 $ARGUMENTS
@@ -39,7 +44,7 @@ If the change clearly fits in 1–2 files and touches no public API, `expect`/`a
 
 The repo map lives in `CLAUDE.md` (between the `FENIX:MAP` markers) and is normally already in context. If it is empty in context, or `/fx-init` ran in this session, read `CLAUDE.md` from disk.
 
-1. If the map sections are empty (fresh install, `/fx-init` never ran), abort with "run /fx-init first".
+1. If the map is empty (only headings, comments and blank lines between the markers), abort with "run /fx-init first".
 2. Match the description against `When you need X, look here` and `Entry points`. Pick the relevant lines.
 3. Identify module scope from the map's `Modules` list. If ambiguous, list candidates and ask the developer once before proceeding. Don't guess.
 4. Identify code entry points — the paths the matched map lines point to.
