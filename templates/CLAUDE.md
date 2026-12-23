@@ -41,6 +41,10 @@ The map below is the navigation index for this repo. Source code is the source o
 
 <!-- Filled by /fx-init: task-type → paths. -->
 
+### Build and test
+
+<!-- Filled by /fx-init: module type → compile task, test task. -->
+
 <!-- FENIX:MAP:END -->
 
 ## Task navigation — MANDATORY for substantive work

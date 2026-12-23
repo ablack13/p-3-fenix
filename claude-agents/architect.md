@@ -29,7 +29,7 @@ First, in one parallel batch, read `.claude/agents/architect-rules.md`, `docs-me
 - Grep before Read. Read only the needed part of a large file. Never read a file twice.
 - Before each read, name the plan decision it affects. If none, skip it.
 - Verify only facts the plan relies on, including versions, paths and APIs the developer stated.
-- Confirm that each Verification task name exists (`bash .claude/hooks/fx-gradle.sh help --task <path>`, run on its own, not chained; or the project's build tool).
+- Take task names from the map's `Build and test` section if present. Confirm that each Verification task name exists (`bash .claude/hooks/fx-gradle.sh help --task <path>`, run on its own, not chained; or the project's build tool).
 - Stop exploring once every item has a target, a pattern and a check.
 
 ## Output

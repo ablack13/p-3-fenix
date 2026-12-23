@@ -50,7 +50,7 @@ If the first argument is `upgrade`, jump straight to "Upgrade mode" and skip the
 4. **Spawn ONE scan subagent** (`subagent_type=Explore`, `model: sonnet`). Pass the module list, the current map (if any), `docs/info.md` and this instruction:
 
    > Scan this repo once. You may read build files and entry-point source files, never whole modules. Return, total under 160 lines:
-   > 1. **Map:** `### Modules` (name, path, one-phrase purpose), `### Entry points (where to start reading)`, `### Cross-cutting facts`, `### When you need X, look here` (6–12 lines).
+   > 1. **Map:** `### Modules` (name, path, one-phrase purpose), `### Entry points (where to start reading)`, `### Cross-cutting facts`, `### When you need X, look here` (6–12 lines), `### Build and test` (per module type, the common compile and test task, only if the build files define it).
    > 2. **Stack and local environment:** toolchain versions, how to build and run.
    > 3. **info.md facts:** module purposes, conventions, CI, external services.
    > 4. **Rule candidates:** per module, invariants an agent could break (DI scope, threading, feature gates, forbidden patterns). Zero is a valid answer.

@@ -83,7 +83,7 @@ No `<module>/docs/` folders — by design. The map points into the code; agents 
 ## The repo map
 
 - Lives between `<!-- FENIX:MAP:START -->` and `<!-- FENIX:MAP:END -->` in `CLAUDE.md`. `/fx-init` regenerates ONLY that span; everything outside the markers is user-owned.
-- Four sections: `Modules` (from the project manifest — `settings.gradle.kts` or equivalent, never a directory scan), `Entry points`, `Cross-cutting facts`, `When you need X, look here`.
+- Five sections: `Modules` (from the project manifest — `settings.gradle.kts` or equivalent, never a directory scan), `Entry points`, `Cross-cutting facts`, `When you need X, look here`, `Build and test`.
 - Budget: ~120 map lines; whole `CLAUDE.md` under ~200 (the official guidance for CLAUDE.md size). If the map wants to grow past that, it's absorbing documentation — push detail back into code or a scoped rules file.
 - The map is a **hint, not truth**. Agents confirm map claims against the code they point to; on mismatch, code wins and the task notes "map stale — run /fx-init".
 - Refresh: re-run `/fx-init` after adding/removing modules or moving entry points. `/fx-task new` prints the hint at close when a task changed structure.
