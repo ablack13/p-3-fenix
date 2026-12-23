@@ -4,7 +4,7 @@ created: <YYYY-MM-DD HH:MM>
 status: open | in-progress | blocked | closed
 fix_rounds: 0
 base: <commit the diffs start from, set before the worker runs>
-phase: created | architect | worker | tester | disposition | closed
+phase: created | architect | approval | worker | tester | disposition | closed
 ---
 
 # Task: <one-line description>

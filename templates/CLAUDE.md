@@ -77,6 +77,7 @@ P-3 (Fenix) v4.0.0 layers:
 - `/fx-info` — read-only status check.
 - `/fx-task <description>` — explicit navigation with visible classification.
 - `/fx-task new <description> [briefs:<path>]` — file-based dev workflow (architect → worker → tester).
+- `/fx-task resume <id>` — continue an unfinished task.
 - `/fx-agent rules` — list agent rules files for editing.
 - `/fx-uninstall` — manifest-driven removal of all Fenix files.
 

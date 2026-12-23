@@ -19,7 +19,7 @@ disposition: <accepted | cancelled>
 | Navigation | matched <N> map sections, scope <modules> | task.md |
 | Architect | plan with <N> items, <K> open questions resolved | architect-plan.md |
 | Worker | <N> created, <M> modified, <K> deleted | worker-log.md |
-| Tester | verdict=<verdict>, <X> findings | tester-review.md |
+| Tester | verdict=<verdict>, <X> findings, or skipped | tester-review.md or none |
 
 ## Files changed (final)
 

@@ -101,6 +101,10 @@ All artifacts persist in the task folder. Chat output is brief pointers to files
 
 Optional `briefs:<path>` attaches external specs/mockups/logs. Can also reference paths inline.
 
+### `/fx-task resume <id>`
+
+Continues an unfinished task from the phase recorded in its `task.md`.
+
 ### `/fx-agent rules`
 
 List all agent rules files for editing.

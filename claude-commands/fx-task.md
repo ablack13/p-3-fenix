@@ -2,9 +2,10 @@
 
 $ARGUMENTS
 
-Two modes based on the first word:
+Modes, based on the first word:
 
 - **`new <description> [briefs:<path>]`** — file-based dev-team workflow.
+- **`resume <id>`** — continue an unfinished task.
 - **`<description>` (anything else)** — explicit navigation with visible classification, then proceed via main agent.
 
 ---
@@ -72,7 +73,7 @@ On a re-run add the developer's guidance.
 
 The architect writes to `tasks/<task_id>/architect-plan.md` and returns a brief summary.
 
-After the architect completes, read the plan.
+After the architect completes, set task.md `phase: approval` and read the plan.
 
 - `blocked` → show why; offer re-architect or cancel.
 - Open questions → ask them first. Write each answer into the plan under `Decisions`. If an answer changes the items, send the plan back to the architect with the answer.
@@ -87,7 +88,7 @@ Assumptions: <verbatim>
 Risks: <verbatim>
 Verification: <tasks verbatim; mark any this machine cannot run>
 
-  1. Approve — dispatch worker.
+  1. Approve — dispatch worker (say "skip review" to skip the tester).
   2. Edit — make corrections to the plan file, then dispatch.
   3. Re-architect — give different guidance, regenerate the plan.
   4. Cancel — write outcome.md as cancelled, close task.
@@ -143,7 +144,7 @@ Update task.md `phase: disposition`.
 
 ### Phase 5 — Disposition (human-only)
 
-Read tester-review.md verdict. Present disposition prompt:
+Read the tester-review.md verdict. If the developer skipped review there is no review file: show the worker's status instead. Present the disposition prompt:
 
 ```
 Tester verdict: <pass | minor-issues | major-issues | blocked>
@@ -175,7 +176,7 @@ After the developer chose close or cancel:
    - Final disposition.
    - Summary table with results from each phase.
    - Files changed (canonical list from worker-log.md).
-   - Findings disposition table.
+   - Findings disposition table ("review skipped" when there is no review).
    - Closed-at timestamp.
 2. Update task.md frontmatter:
    - `status: closed`.
@@ -200,6 +201,23 @@ Run /fx-init to refresh the repo map in CLAUDE.md.
 
 Next: task is closed. Run /clear to drop this task's context and start fresh.
 ```
+
+---
+
+## Resume — `resume <id>`
+
+Read `tasks/<id>/task.md`. If it is closed or missing, say so and stop. Otherwise continue from `phase`, reusing the files already there and the recorded `base`:
+
+| phase | Continue with |
+|---|---|
+| `created` | navigation |
+| `architect` | architect |
+| `approval` | approval gate |
+| `worker` | worker (keeps done items) |
+| `tester` | tester |
+| `disposition` | disposition prompt |
+
+If an agent died or returned no valid STATUS, offer resume or cancel. Set `status` to `in-progress` while an agent runs and `blocked` when waiting on a blocker.
 
 ---
 
@@ -237,6 +255,7 @@ Print:
 Usage:
   /fx-task <description>             Explicit navigation — see classification, then form a plan.
   /fx-task new <description>         Dev-team workflow — architect → worker → tester (file-based).
+  /fx-task resume <id>               Continue an unfinished task.
 
 Examples:
   /fx-task fix the practice screen UI bug
