@@ -316,7 +316,7 @@ Reviews everything that will be removed, warns about user content, restores `_cl
 
 **Claude ignores our git conventions on "prepare a PR description".** Check that `.claude/rules/git-workflow.md` exists and has NO `paths:` frontmatter — scoping it is what turns it off for promptless requests. Verify with `/context`.
 
-**The architect picked the wrong version of a library.** Check `tasks/<task_id>/architect-plan.md` "Verified facts" and "Assumptions" sections. If the version is in Assumptions, the architect couldn't verify it — your input was treated as a guess. Architect rules can be tuned in `.claude/agents/architect-rules.md`.
+**The architect picked the wrong version of a library.** Check "Assumptions" in `tasks/<task_id>/architect-plan.md`: anything listed there was not verified. Architect rules can be tuned in `.claude/agents/architect-rules.md`.
 
 **Worker got blocked mid-execution.** Check `tasks/<task_id>/worker-log.md` "Blockers". Either resolve and re-dispatch, or cancel.
 
