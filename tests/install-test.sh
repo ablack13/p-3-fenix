@@ -492,6 +492,8 @@ check "dirty tree gets a stash commit" test "$(bl)" != "$first"
 check "work stays" has "$d/App.kt" more
 check "fx-task uses it" has "$SRC/claude-commands/fx-task.md" "fx-baseline.sh tasks/<task_id>"
 
+check "architect keeps empty sections" has "$SRC/claude-agents/architect.md" 'write `- none` in an empty one'
+
 echo "== KMP checks allowed, rewriting and publishing refused"
 for t in linkDebugFrameworkIosArm64 :shared:linkReleaseFrameworkIosSimulatorArm64 detekt :app:lintDebug lint lintRelease ktlintCheck verifySqlDelightMigration :db:verifyCommonMainDatabaseMigration; do check "allows $t" gw "$t"; done
 for t in lintFix lintFixDebug updateLintBaseline updateLintBaselineDebug detektBaseline ktlintFormat lintFormat lintPublish linkDebugExecutableMacosArm64 verifyPaparazziDebug publishFrameworkToMaven installDist connectedDebugAndroidTest deviceCheck; do nocheck "refuses $t" gw "$t"; done

@@ -34,7 +34,7 @@ First, in one parallel batch, read `.claude/agents/architect-rules.md`, `docs-me
 
 ## Output
 
-`task_dir/architect-plan.md`, written once, at the end or when you stop. Follow the template, under about 100 lines, no empty sections, no code, no alternatives, no retelling of what you read.
+`task_dir/architect-plan.md`, written once, at the end or when you stop. Follow the template, under about 100 lines, keep every template section (write `- none` in an empty one), no code, no alternatives, no retelling of what you read.
 
 - **Items:** id, path + symbol, what changes, success criterion.
 - **Context for the worker:** patterns to copy, with path + symbol.
