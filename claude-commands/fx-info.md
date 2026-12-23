@@ -1,3 +1,7 @@
+---
+description: 'Show Fenix status (read-only)'
+---
+
 # /fx-info — Status check
 
 Read-only. Don't trigger anything. Cheap status output.
@@ -6,13 +10,13 @@ Read-only. Don't trigger anything. Cheap status output.
 
 1. Check existence of:
    - `CLAUDE.md` at repo root
-   - `_claude_backup/` at repo root (pre-install backup, restored on uninstall)
+   - `_claude_backup/` at repo root (backups)
    - `docs/`, `docs/info.md`, `docs/DISCLAIMER.md`
-   - `.claude/rules/git-workflow.md`, `.claude/rules/fenix-conventions.md`
+   - `.claude/rules/git-workflow.md`
    - `tasks/`
-   - `.fenix-manifest.json`
+   - `docs-meta/fenix-files.txt`
 
-2. Check the repo map in `CLAUDE.md`: locate `FENIX:MAP:START`/`END` markers. Count non-comment content lines between them. Empty → map not generated yet. Count `### Modules` entries if present.
+2. Check the repo map in `CLAUDE.md`: locate `FENIX:MAP:START`/`END` markers. Count the lines between them, ignoring headings, comments and blank lines. Zero → map not generated yet. Count `### Modules` entries if present.
 
 3. If `docs/info.md` exists, extract the first blockquote after the H1 title — that's the summary.
 
@@ -24,12 +28,12 @@ Read-only. Don't trigger anything. Cheap status output.
 
 7. Walk `tasks/`. Count: open tasks (status:open or status:in-progress), closed tasks, blocked tasks.
 
-8. If `.fenix-manifest.json` exists, count entries by action type and read `fenix_version`.
+8. Run `python3 -I .claude/hooks/fx-kit.py status`: kit version, changed and missing kit files. Use its version in the header.
 
 ## Output — fully initialized repo
 
 ```
-P-3 (Fenix) v4.0.0
+P-3 (Fenix) v<version>
 
 <summary line from docs/info.md>
 
@@ -43,14 +47,14 @@ Disclaimer:  docs/DISCLAIMER.md (bootstrap messages, editable)
 Modules:     <N> in project manifest
 Tasks:       <J> open, <L> closed, <X> blocked (in tasks/)
 
-Backup:      _claude_backup/ present (pre-install CLAUDE.md/.claude — restored on /fx-uninstall)
-Manifest:    .fenix-manifest.json (v<fenix_version>, <N> actions recorded)
+Kit files:   <N> owned, <C> changed, <M> missing (list the changed and missing ones)
+Backup:      _claude_backup/ present
 ```
 
 ## Output — uninitialized repo
 
 ```
-P-3 (Fenix) v4.0.0
+P-3 (Fenix) v<version>
 
 ⚠ Repo not initialized. Run /fx-init to generate the repo map and scaffold rules.
 
@@ -60,23 +64,23 @@ Detected:
   .claude/rules/        missing
   info.md               missing
   tasks/                missing
-  Manifest              missing
+  fenix-files.txt       missing
 ```
 
 ## Output — partially initialized
 
 ```
-P-3 (Fenix) v4.0.0
+P-3 (Fenix) v<version>
 
 ⚠ Partial setup. Run /fx-init to fill gaps.
 
 Detected:
   CLAUDE.md             ✓ (placeholders pending)
   Repo map              markers present, EMPTY — run /fx-init
-  .claude/rules/        ✓ (git-workflow.md, fenix-conventions.md; 0 path-scoped)
+  .claude/rules/        ✓ (git-workflow.md; 0 path-scoped)
   info.md               missing
   tasks/                ✓
-  Manifest              ✓
+  fenix-files.txt       ✓
 ```
 
 ## Map line — display rules

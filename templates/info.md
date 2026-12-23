@@ -3,7 +3,7 @@
 > {{PROJECT_NAME}} — <one-line description>. <stack/platforms>. <toolchain versions>.
 
 <!--
-The blockquote line above is what /info shows. Keep it to one line.
+The blockquote line above is what /fx-info shows. Keep it to one line.
 Update everything else freely.
 -->
 
@@ -34,7 +34,6 @@ Update everything else freely.
 
 <!-- Things Claude Code should know but aren't in CLAUDE.md. -->
 
-- iOS Simulator: clear caches after KMP version bumps (`xcrun simctl erase all`).
 - KMP incremental compilation: set `kotlin.incremental.native=false` if cache corruption.
 - <other quirks>
 

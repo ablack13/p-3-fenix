@@ -1,44 +1,32 @@
 ---
 task_id: <YYYYMMDD-HHMM-slug>
-agent: worker
-created: <YYYY-MM-DD HH:MM>
-updated: <YYYY-MM-DD HH:MM>
-status: drafting | in-progress | complete | blocked
-plan_ref: architect-plan.md
+status: complete | blocked
 ---
 
 # Worker log: <one-line task summary>
 
-## Execution status
+## Items
 
-| Plan item | Type | Status | Started | Completed | Notes |
-|---|---|---|---|---|---|
-| `<path>` | create / modify / delete | pending / in-progress / done / blocked / skipped | — | — | — |
-
-## Files actually touched
-
-| Path | Lines | Operation | Linked plan item |
+| Id | Status | Plan row | Note |
 |---|---|---|---|
-| `<path>` | <count> | created / modified / deleted | row from plan |
+| 1 | done / blocked / skipped | <path + symbol; what changes; success criterion, copied from the plan> | <note> |
 
-## Deviations from plan
+## Files changed
 
-| Plan item | What deviated | Reason |
+| Path | Operation | Item id |
 |---|---|---|
-| <item> | <how worker's actual change differs from plan> | <reason — usually "blocked, asked developer"> |
+| `<path>` | created / modified / deleted | 1 |
 
-## Blockers encountered
+## Commands
 
-| Blocker | When | Resolution |
-|---|---|---|
-| <description> | <plan item where it surfaced> | <how it was resolved, or "still blocking"> |
+| Command | Exit code |
+|---|---|
+| `<command>` | <code, or NOT RUN: reason> |
 
-## Notes for tester
+## Deviations
 
-- <anything the tester should know — specific patterns followed, deliberate choices, areas needing extra scrutiny>
+- <item id: what and why>
 
-## Worker rules
+## Blockers
 
-The worker updates this file in real time — at the start of each plan item (set Status to `in-progress`, fill `Started`), at completion (set Status to `done`, fill `Completed`), and on any blocker (set Status to `blocked`, log in Blockers).
-
-This file is the durable record of what was actually done. Tester reads it as primary input. Outcome.md references it.
+- <item id: what was tried, what is needed>

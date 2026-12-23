@@ -1,25 +1,28 @@
-# P-3 (Fenix) v4.0.0 — Repo Map + Rules + Dev Team Kit
+# P-3 (Fenix) — Repo Map + Rules + Dev Team Kit
 
 Drop-in starter kit for any multi-module project. A repo map in `CLAUDE.md`, behavior rules in `.claude/rules/`, and a file-based dev-team workflow. Code is the source of truth — no per-module prose docs.
 
 ## Contents
 
 ```
-p3-fenix-4.0.0/
+p3-fenix-<version>/
 ├── README.md                    ← this file
 ├── runbook.md                   ← main runbook (full operational details)
 ├── LICENSE
 ├── P-3 (Fenix)- READ BEFORE FIRST.md  ← full reference for commands/agents/workflows
 ├── scripts/
-│   ├── setup.sh                 ← installer (manifest-driven, idempotent)
+│   ├── setup.sh                 ← installer and upgrader (idempotent)
 │   ├── install-online.sh        ← one-command online installer
-│   └── upgrades/                ← pairwise <from>-to-<to>.json upgrade configs
+│   └── legacy/                  ← 3.2.0 and 4.0.0 file hashes, for migration
+├── claude-hooks/
+│   ├── fx-kit.py                ← install, upgrade, migration, status, uninstall
+│   └── fx-*.sh                  ← Gradle wrapper, module list, guards, task phase, baseline and dispatch
 ├── claude-commands/
 │   ├── fx-init.md               ← /fx-init (repo map + rules scaffolding; upgrade mode)
 │   ├── fx-info.md               ← /fx-info
-│   ├── fx-task.md               ← /fx-task <description> | new <description>
+│   ├── fx-task.md               ← /fx-task <description> | new | resume
 │   ├── fx-agent.md              ← /fx-agent rules | list
-│   └── fx-uninstall.md          ← /fx-uninstall (manifest-driven removal)
+│   └── fx-uninstall.md          ← /fx-uninstall (removes Fenix, keeps your files)
 ├── claude-agents/
 │   ├── architect.md             ← designs implementation plans (read-only on code)
 │   ├── architect-rules.md       ← architect behavioral rules
@@ -32,11 +35,43 @@ p3-fenix-4.0.0/
     ├── DISCLAIMER.md            ← docs/DISCLAIMER.md (editable bootstrap ritual)
     ├── info.md                  ← docs/info.md template
     ├── rules-git-workflow.md    ← .claude/rules/git-workflow.md (always-on)
-    ├── rules-fenix-conventions.md ← .claude/rules/fenix-conventions.md (always-on)
     ├── rules-module.md          ← per-module rules template (paths:-scoped)
     └── task.md, architect-plan.md, worker-log.md, tester-review.md, outcome.md
                                   ← dev-workflow artifact templates
 ```
+
+## What's new in v5.0.0
+
+### Breaking changes
+
+- **No more `.fenix-manifest.json`.** `docs-meta/fenix-files.txt` (version + hash per kit file) replaces it, and per-version upgrade JSON is gone.
+- **Install no longer moves your `.claude/` or `CLAUDE.md` aside.** Fenix adds its files next to yours and one marked block to your `CLAUDE.md`. Name clashes stop the install.
+- **Upgrading from 3.2.0 or 4.0.0 asks two questions about `CLAUDE.md`** and changes nothing until you answer: whether to add your pre-Fenix text back, and whether to keep old Fenix sections you edited.
+- **`fenix-conventions.md` is gone;** its content is in the Fenix block.
+- **New agent contracts and file formats.** Every agent replies with a `STATUS:` line; `architect-plan.md`, `worker-log.md` and `tester-review.md` have new layouts. Finish or close open tasks before upgrading.
+- **Agents pin their models:** architect on Opus, worker and tester on Sonnet (the plan can pick Opus for risky work).
+- `/fx-init`, `/fx-task` and `/fx-uninstall` run only when you type them.
+
+### Improvements
+
+- `/fx-task`: worker must build before handover, tester reviews the real diff and re-runs the checks, approval gate shows the plan text, bounded fix loop, `/fx-task resume <id>`, short path for small changes, guards against architect or tester editing code.
+- `/fx-init`: invariants and cross-cutting facts need `path:line` evidence, one approval, multi-line and composite Gradle modules, build and test tasks in the map.
+- Fixed: an interrupted upgrade could overwrite the backup of your `CLAUDE.md`.
+- Gradle: Worker and tester run Gradle through `.claude/hooks/fx-gradle.sh`, which accepts compile and test tasks, `link*Framework*`, `detekt` and `detekt<SourceSet>`, `lint*`, `ktlintCheck`, `verify*Migration`, `help` and `projects`. It refuses publish, install, deploy and device tasks and anything that rewrites sources or baselines (`lintFix`, `updateLintBaseline`, `*Format`), and runs a task name only if it is exact. If your build turns on auto-correct for detekt or ktlint, those checks can still rewrite sources. `/fx-init` offers to allow it without a prompt, in `.claude/settings.local.json`, only on your yes. It is not a sandbox: Gradle still runs whatever your build files and tests contain.
+- `/fx-uninstall` keeps your text and copies `CLAUDE.md` to `_claude_backup/` before changing it.
+
+Measured on a three-file Kotlin project, one run per cell, agents only (no orchestrator); 4.0.0 agents on Opus 5.6:
+
+| Task | 4.0.0 | 5.0.0 |
+|---|---|---|
+| Small | 111 s, $0.82, 241k tokens | 85 s, $0.41, 242k tokens |
+| Medium | 207 s, $1.26, 436k tokens | 141 s, $0.60, 368k tokens |
+
+Token counts include cached input. All four runs passed review with green tests. Measured before the final pre-release fixes.
+
+### Upgrading from 4.0.0 or 3.2.0
+
+Commit first, then run `/fx-init upgrade` or the installer. The migration brings back what the old install moved into `_claude_backup/`, keeps your map and edits, and lists anything you should check. See [Upgrading](#upgrading-an-existing-install).
 
 ## What's new in v4.0.0
 
@@ -45,7 +80,7 @@ p3-fenix-4.0.0/
 Why: generated prose docs had no privileged status in Claude Code's context — they loaded only when the happy path explicitly read them, went stale the moment code moved, and were bypassed entirely by ad-hoc requests and post-compaction sessions. Meanwhile the two layers that *do* have privileged status were underused. v4 moves everything there:
 
 - **Repo map in `CLAUDE.md`** — a ~120-line navigation index (modules, entry points, cross-cutting facts, "when you need X, look here") between `FENIX:MAP` markers, generated and refreshed by `/fx-init`. `CLAUDE.md` is re-read after compaction, so the map survives where read-once docs didn't.
-- **`.claude/rules/`** — `git-workflow.md` and `fenix-conventions.md` ship **always-on** (no `paths:` frontmatter on purpose), so git conventions apply even to requests that never read a source file ("prepare a PR description"). Per-module rules are `paths:`-scoped and auto-load when matching files are read. Requires Claude Code ≥ 2.0.64.
+- **`.claude/rules/`** — in 4.0.0, `git-workflow.md` and `fenix-conventions.md` shipped **always-on** (no `paths:` frontmatter on purpose), so git conventions apply even to requests that never read a source file ("prepare a PR description"). Per-module rules are `paths:`-scoped and auto-load when matching files are read. Requires Claude Code ≥ 2.0.64.
 - **The architect → worker → tester workflow stays** — now driven by matched map sections and code entry points instead of rooms and wings. Agents read code on demand; the map is a hint, the code is the truth.
 - **Manifest-driven upgrade sweep** — upgrading a 3.2.0 install moves every generated doc (wings, rooms, drawers, reference scaffolding) into `_claude_backup/4.0.0-upgrade/`. Auditor-filled prose is human-approved content: archived, never hard-deleted.
 
@@ -85,7 +120,7 @@ This downloads the latest release zip into a temp dir, extracts it, runs the ins
 Pin a specific version:
 
 ```bash
-FENIX_VERSION=4.0.0 bash -c "$(curl -fsSL https://raw.githubusercontent.com/ablack13/p-3-fenix/main/scripts/install-online.sh)"
+FENIX_VERSION=5.0.0 bash -c "$(curl -fsSL https://raw.githubusercontent.com/ablack13/p-3-fenix/main/scripts/install-online.sh)"
 ```
 
 Want to inspect the installer before running? Read it at <https://github.com/ablack13/p-3-fenix/blob/main/scripts/install-online.sh>.
@@ -93,10 +128,10 @@ Want to inspect the installer before running? Read it at <https://github.com/abl
 ### Manual install (download → unzip → run)
 
 ```bash
-curl -LO https://github.com/ablack13/p-3-fenix/releases/download/4.0.0/p3-fenix-4.0.0.zip
-unzip p3-fenix-4.0.0.zip
-./p3-fenix-4.0.0/scripts/setup.sh
-rm -rf p3-fenix-4.0.0 p3-fenix-4.0.0.zip
+curl -LO https://github.com/ablack13/p-3-fenix/releases/download/5.0.0/p3-fenix-5.0.0.zip
+unzip p3-fenix-5.0.0.zip
+./p3-fenix-5.0.0/scripts/setup.sh
+rm -rf p3-fenix-5.0.0 p3-fenix-5.0.0.zip
 ```
 
 ### After install
@@ -111,9 +146,11 @@ It scans the repo via a single subagent, generates the repo map inside `CLAUDE.m
 
 ### What the installer does
 
-- Copies the kit into `.claude/` (commands, agents, rules), `docs/`, `docs-meta/`, `tasks/` and writes a fresh `CLAUDE.md`.
-- If your project already has a `CLAUDE.md` or `.claude/` folder, it moves them aside into `_claude_backup/` (with an `IGNORE_THIS_FOLDER.md` disclaimer so Claude leaves the backup alone).
-- Records every action in `.fenix-manifest.json` so `/fx-uninstall` can reverse the install cleanly.
+- Adds Fenix files next to yours. Your settings, hooks, skills, commands and agents stay active.
+- Keeps your `CLAUDE.md` and adds one `FENIX:BEGIN … FENIX:END` block plus the map section; imports `AGENTS.md` if you have one.
+- If a file of yours has the same path as a Fenix file (or an agent the same name), it stops before writing anything. Re-run with `--skip <path>`, `--replace <path>`, `--skip-all` or `--replace-all`.
+- Upgrading from 3.2.0 or 4.0.0 also stops to ask about `CLAUDE.md`: `--old-claude keep|skip` (add your pre-Fenix text back, or leave it in `_claude_backup/`) and `--old-sections keep|drop` (old Fenix sections you edited).
+- Writes `docs-meta/fenix-files.txt`: the version and a hash per kit file. Nothing edits it.
 
 ### Upgrading an existing install
 
@@ -125,26 +162,25 @@ Two ways:
 /fx-init upgrade
 ```
 
-Reads `.fenix-manifest.json`, queries GitHub for the latest release, shows a plan, and runs the installer on approval. Pin a target version with `/fx-init upgrade 4.0.0`.
+Shows a plan and runs the installer on approval. Pin a target with `/fx-init upgrade <x.y.z>`.
 
-**From the shell** — re-run the installer (one-command or manual) and it auto-detects the upgrade:
+**From the shell** — run the installer again.
 
-- The installer reads `.fenix-manifest.json` to detect your current version.
-- It loads `scripts/upgrades/<from>-to-<to>.json` for the transition (e.g. `3.2.0-to-4.0.0.json`).
-- Files marked `replace` are overwritten with the new version. The previous copy is moved to `_claude_backup/<new-version>-upgrade/<path>` so you can diff or recover.
-- Files marked `remove` are moved to the same backup folder.
-- **4.0.0 specifics:** `CLAUDE.md` **is replaced** (unlike 3.x upgrades) — the v4 repo map and navigation rules live there. Your pre-upgrade copy lands in `_claude_backup/4.0.0-upgrade/CLAUDE.md`; copy custom sections back by hand, then run `/fx-init`. Every generated doc recorded in your manifest (wings, rooms, drawers, reference scaffolding) is **swept into the same backup folder** — archived, never hard-deleted. `docs/info.md` and `docs/DISCLAIMER.md` are preserved.
-- Upgrades from 3.0.0 or 3.1.0 must go through the 3.2.0 kit first — no direct JSON to 4.0.0 is shipped.
-
-If no upgrade path exists between your installed version and the kit's version, the installer stops with an error rather than silently merging.
+- Kit files are compared by hash. A file you changed is backed up to `_claude_backup/<version>-upgrade/` before it is replaced or removed; backups are never overwritten.
+- Your `*-rules.md` edits stay, with the new version beside them as `*.new`.
+- In `CLAUDE.md` only the Fenix block changes. `docs/`, `.claude/rules/` and `tasks/` stay.
+- An interrupted run can simply be run again. Missing kit files are restored.
+- A migration needs the `_claude_backup/` folder the old install made. If this checkout doesn't have it (a teammate's clone, a new worktree), the installer stops; `--without-backup` goes on without those files.
+- A file you kept with `--skip` counts as changed: if a later kit changes it, it is backed up and replaced.
+- 3.2.0 and 4.0.0 are migrated once: what the old install moved into `_claude_backup/` comes back, and `.fenix-manifest.json` is archived. 3.0.0 and 3.1.0 must upgrade to 3.2.0 first.
 
 ### Uninstall
 
-`/fx-uninstall` walks the manifest, removes everything Fenix installed, restores `_claude_backup/` contents to their original locations, and deletes the manifest. Uninstall does **not** revert an upgrade to the previous version — it removes Fenix entirely. To restore pre-upgrade copies of replaced files, look under `_claude_backup/<version>-upgrade/`.
+`/fx-uninstall` shows the full list first. It removes kit files whose hash matches and the Fenix block in `CLAUDE.md`. It asks before touching files you changed, `docs/`, `tasks/`, generated rules or the map, and never deletes your files or backups. It copies `CLAUDE.md` to `_claude_backup/` before changing it.
 
 ### Prerequisites
 
-- `unzip`, `python3` (manifest writes), bash 3.2+ (stock macOS works) or zsh.
+- `unzip`, `python3` (install and uninstall), bash 3.2+ (stock macOS works) or zsh.
 - Claude Code ≥ 2.0.64 (`.claude/rules/` support). Check with `claude --version`.
 
 ### Recommended `.gitignore` additions in your project
@@ -156,7 +192,7 @@ If you keep the zip / unzipped folder in your project root briefly during instal
 p3-fenix-*.zip
 p3-fenix-*/
 
-# Per-install backup (only present after install on a non-empty repo)
+# Fenix backups (the installer adds this line when it first backs something up)
 _claude_backup/
 
 # Per-user Claude Code settings
@@ -171,7 +207,7 @@ _claude_backup/
 | Repo map location | Inline in `CLAUDE.md` between `FENIX:MAP:START/END` markers |
 | Map size budget | ~120 lines of map; keep the whole `CLAUDE.md` under ~200 |
 | Map refresh | Re-run `/fx-init` after structure changes; `/fx-task new` hints at close when needed |
-| Always-on rules | `git-workflow.md`, `fenix-conventions.md` — no `paths:` frontmatter, on purpose |
+| Always-on rules | `git-workflow.md` — no `paths:` frontmatter, on purpose; kit conventions live in the `CLAUDE.md` block |
 | Per-module rules | Suggested by `/fx-init`, created only on approval; never overwritten once created |
 | Per-module prose docs | None, by design — code is the source of truth |
 | Worker write authority | Worker only — architect and tester are read-only on project code |
@@ -193,4 +229,4 @@ Per-agent behavioral rules (architect, worker, tester) include guidance adapted 
 
 ---
 
-*Last updated for: 4.0.0*
+*Last updated for: 5.0.0*

@@ -2,7 +2,9 @@
 task_id: <YYYYMMDD-HHMM-slug>
 created: <YYYY-MM-DD HH:MM>
 status: open | in-progress | blocked | closed
-phase: created | architect | worker | tester | disposition | closed
+fix_rounds: 0
+base: <commit the diffs start from, set before the worker runs>
+phase: created | architect | approval | worker | tester | disposition | closed
 ---
 
 # Task: <one-line description>

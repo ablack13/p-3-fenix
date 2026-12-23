@@ -1,6 +1,6 @@
 # Git & PR rules — ALWAYS active
 
-<!-- Fenix v4: this file has NO `paths:` frontmatter ON PURPOSE. Unscoped rules
+<!-- This file has NO `paths:` frontmatter ON PURPOSE. Unscoped rules
      load at session start like CLAUDE.md, so they apply to "prepare a PR
      description" and other requests that never read source files. Do not add
      `paths:` here — scoping this file is how git rules silently stop applying. -->
