@@ -212,6 +212,23 @@ python3 -I "$W/rebuilt/claude-hooks/fx-kit.py" list --kit "$W/rebuilt" --version
 d=$(newrepo rebuilt); install "$d"; check "installs" bash -c "cd '$d' && /bin/bash '$W/rebuilt/scripts/setup.sh'"
 check "new content arrives" has "$d/docs-meta/runbook.md" REBUILT
 
+echo "== re-run of a migration that skipped the old CLAUDE.md"
+prepare 4.0.0 skipbase 0; printf '\nOLD-ONLY\n' >> "$W/r/skipbase/_claude_backup/CLAUDE.md"
+n=0
+while :; do
+  d="$W/r/skipint"; rm -rf "$d"; cp -R "$W/r/skipbase" "$d"
+  if (cd "$d" && FENIX_FAIL_AFTER=$n /bin/bash "$KIT/scripts/setup.sh" --old-claude skip >"$W/int.log" 2>&1); then break; fi
+  before=$FAIL
+  if has "$d/CLAUDE.md" FENIX:BEGIN; then
+    check "re-run without the flag ($n)" ask "$d"
+    nocheck "old text stays out ($n)" has "$d/CLAUDE.md" OLD-ONLY
+  else
+    nocheck "asks again ($n)" ask "$d"; check "question ($n)" has "$W/last.log" "--old-claude keep"
+  fi
+  (( FAIL > before )) && break
+  n=$((n+1)); (( n > 200 )) && { bad "runaway"; break; }
+done
+
 echo "== unknown install"
 d=$(newrepo unknown); mkdir -p "$d/.claude/commands"; echo x > "$d/.claude/commands/fx-task.md"; echo '{' > "$d/.fenix-manifest.json"
 tree "$d" > "$W/a"; nocheck "refuses" install "$d"; tree "$d" > "$W/b"; check "nothing changed" cmp "$W/a" "$W/b"

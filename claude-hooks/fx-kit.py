@@ -608,8 +608,11 @@ def migrate(repo, kit, old_version, manifest, originals, new, choices):
         repo.note("your 3.2.0 CLAUDE.md is in %s/4.0.0-upgrade/; copy back anything you miss" % BACKUP)
     pre = repo.p(BACKUP + "/CLAUDE.md")
     old_template = os.path.join(kit, "scripts/legacy/CLAUDE-%s.md" % old_version)
-    keep = os.path.isfile(pre) and choices["old_claude"] != "skip"
-    if os.path.isfile(pre) and not keep:
+    live = text(repo.p("CLAUDE.md")) if os.path.isfile(repo.p("CLAUDE.md")) else ""
+    # A merged block means an earlier run got this far: with "keep" it wrote the old text in that same write.
+    wanted = choices["old_claude"] or ("skip" if block_span(live) else "keep")
+    keep = os.path.isfile(pre) and wanted == "keep"
+    if os.path.isfile(pre) and not keep and text(pre).strip() not in live:
         repo.note("your pre-Fenix CLAUDE.md was not added; it stays in %s/CLAUDE.md" % BACKUP)
     merge_claude_md(repo, kit, old_template=text(old_template),
                     restored=text(pre) if keep else None, drop=choices["old_sections"] == "drop")
