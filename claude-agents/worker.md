@@ -21,7 +21,7 @@ First, in one parallel batch, read `.claude/agents/worker-rules.md`, `docs-meta/
 - Minimal unlisted edits needed to compile a planned item (imports, DI, navigation, resources) are allowed; log each as a deviation.
 - On a re-run keep finished items, append to the log, and you may also edit files named in the findings.
 - Compile as soon as a logical group of items is in place. Before handover run every Verification task.
-- Send build output to a file outside the repo, use `--console=plain`, and read only errors and the summary. Wait for the real exit code; run long builds in the background and wait for them to finish.
+- Run Gradle as `bash .claude/hooks/fx-gradle.sh <tasks>`: it logs outside the repo and prints errors, summary and exit code. For another build tool or a refused task, run it directly, output to a file outside the repo. Wait for the real exit code; run long builds in the background and wait for them to finish.
 - Fix failures your changes caused.
 - For an error in code you didn't touch, check whether it exists at BASE: `git worktree add --detach <tmp> <BASE>`, copy in `local.properties`, other ignored build inputs and the files listed in `base-untracked.txt`, run the task there, then remove the worktree. Report it; don't fix it.
 - Never delete, skip or weaken a test, or suppress an error, to get green.

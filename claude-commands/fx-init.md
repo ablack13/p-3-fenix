@@ -81,6 +81,15 @@ On approval:
 
 ## Phase 4 — Generate top-level files
 
+### Gradle permission (Gradle projects only)
+
+Offer to let `/fx-task` compile and test without a prompt. Show the rules, say that Gradle runs whatever the build files and tests contain, and add them to `permissions.allow` in `.claude/settings.local.json` only on an explicit yes, keeping all existing settings:
+
+```
+Bash(bash .claude/hooks/fx-gradle.sh *)
+Bash(bash .claude/hooks/fx-snapshot.sh *)
+```
+
 ### `docs/info.md`
 
 If flagged in Phase 0:
