@@ -462,6 +462,21 @@ check "worker reads the diff on recover" has "$SRC/claude-agents/worker.md" "Wit
 check "blocked resume asks first" has "$SRC/claude-commands/fx-task.md" "ask the developer for the answer first"
 d=$(newrepo dispinst); install "$d"; check "dispatch script installed" test -x "$d/.claude/hooks/fx-dispatch.sh"
 
+echo "== phase changes stay in the frontmatter"
+D="$W/phase"; mkdir -p "$D"; ph() { /bin/bash "$SRC/claude-hooks/fx-phase.sh" "$@"; }
+printf -- '---\nstatus: open\nphase: worker\n---\n\nnote: phase: worker\nphase: worker\n' > "$D/task.md"
+check "sets phase" ph "$D" tester in-progress
+check "frontmatter phase" test "$(sed -n 3p "$D/task.md")" = "phase: tester"
+check "frontmatter status" test "$(sed -n 2p "$D/task.md")" = "status: in-progress"
+check "body untouched" test "$(grep -c 'phase: worker' "$D/task.md")" = 2
+check "status optional" ph "$D" disposition
+check "status kept" has "$D/task.md" "status: in-progress"
+nocheck "unknown phase" ph "$D" testing
+printf 'phase: worker\n' > "$D/task.md"; nocheck "no frontmatter" ph "$D" tester
+check "left alone" test "$(cat "$D/task.md")" = "phase: worker"
+check "fx-task uses it" has "$SRC/claude-commands/fx-task.md" "fx-phase.sh tasks/<task_id>"
+d=$(newrepo phaseinst); install "$d"; check "phase script installed" test -x "$d/.claude/hooks/fx-phase.sh"
+
 echo "== KMP checks allowed, rewriting and publishing refused"
 for t in linkDebugFrameworkIosArm64 :shared:linkReleaseFrameworkIosSimulatorArm64 detekt :app:lintDebug lint lintRelease ktlintCheck verifySqlDelightMigration :db:verifyCommonMainDatabaseMigration; do check "allows $t" gw "$t"; done
 for t in lintFix lintFixDebug updateLintBaseline updateLintBaselineDebug detektBaseline ktlintFormat lintFormat lintPublish linkDebugExecutableMacosArm64 verifyPaparazziDebug publishFrameworkToMaven installDist connectedDebugAndroidTest deviceCheck; do nocheck "refuses $t" gw "$t"; done

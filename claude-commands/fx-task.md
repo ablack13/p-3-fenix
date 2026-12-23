@@ -21,7 +21,7 @@ Modes, based on the first word:
 
 - Pass file paths, not pasted content. Don't re-read source code yourself.
 - After each agent check, cheaply: the reply starts with a `STATUS:` line; its file exists; the file's `status` matches; template sections that apply are filled; every plan item id is covered (log and review). If not, ask the same agent once to fix its output, then show the developer the problem.
-- **task.md stays accurate:** `status` is `in-progress` while an agent runs and `blocked` while waiting on a blocker. Set `phase` before every dispatch, re-runs included.
+- **task.md stays accurate:** `status` is `in-progress` while an agent runs and `blocked` while waiting on a blocker. Set `phase` before every dispatch, re-runs included. Change both only with `bash .claude/hooks/fx-phase.sh tasks/<task_id> <phase> [<status>]`, never by editing the frontmatter; wherever this file says to set them, use it. If it fails, fix that before dispatching.
 - **One worker at a time:** before every worker dispatch, if another task's `task.md` has `phase: worker`, stop and say so.
 - **Code guard:** run `bash .claude/hooks/fx-snapshot.sh` before and after the architect and the tester. If the two outputs differ, that agent changed project code: stop and tell the developer.
 
