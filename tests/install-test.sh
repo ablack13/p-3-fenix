@@ -494,6 +494,8 @@ check "fx-task uses it" has "$SRC/claude-commands/fx-task.md" "fx-baseline.sh ta
 
 check "architect keeps empty sections" has "$SRC/claude-agents/architect.md" 'write `- none` in an empty one'
 
+for a in architect worker tester; do check "$a types the wrapper path relative" has "$SRC/claude-agents/$a.md" 'no absolute path'; done
+
 echo "== KMP checks allowed, rewriting and publishing refused"
 for t in linkDebugFrameworkIosArm64 :shared:linkReleaseFrameworkIosSimulatorArm64 detekt :app:lintDebug lint lintRelease ktlintCheck verifySqlDelightMigration :db:verifyCommonMainDatabaseMigration; do check "allows $t" gw "$t"; done
 for t in lintFix lintFixDebug updateLintBaseline updateLintBaselineDebug detektBaseline ktlintFormat lintFormat lintPublish linkDebugExecutableMacosArm64 verifyPaparazziDebug publishFrameworkToMaven installDist connectedDebugAndroidTest deviceCheck; do nocheck "refuses $t" gw "$t"; done
