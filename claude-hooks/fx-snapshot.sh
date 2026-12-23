@@ -14,6 +14,8 @@ list() {
   git ls-files --others --exclude-standard -z -- . "${SKIP[@]}"
 }
 
+[[ "${1:-}" == "--untracked" ]] || git rev-parse HEAD
+
 list "${1:-}" | while IFS= read -r -d '' path; do
   if [[ -e "$path" ]]; then
     hash="$(git hash-object -- "$path" 2>/dev/null || echo unreadable)"
