@@ -68,29 +68,28 @@ On a re-run add the developer's guidance.
 
 The architect writes to `tasks/<task_id>/architect-plan.md` and returns a brief summary.
 
-After the architect completes, read the plan file and check for:
-- Open questions → surface them to the developer first; resolve before approval.
-- Status `proposed` → present approval gate.
+After the architect completes, read the plan.
 
-Approval prompt:
+- `blocked` → show why; offer re-architect or cancel.
+- Open questions → ask them first. Write each answer into the plan under `Decisions`. If an answer changes the items, send the plan back to the architect with the answer.
+- Then, at `proposed`, show the approval gate. Copy these verbatim from the plan, never counts:
 
 ```
 Architect plan ready: tasks/<task_id>/architect-plan.md
 
-Summary:
-  - Files to create: <N>
-  - Files to modify: <N>
-  - Files to delete: <N>
-  - Verified facts: <N>
-  - Assumptions: <N>
-
-Approve to proceed to implementation?
+Files: <every action + path from Items>
+Decisions: <verbatim>
+Assumptions: <verbatim>
+Risks: <verbatim>
+Verification: <tasks verbatim; mark any this machine cannot run>
 
   1. Approve — dispatch worker.
   2. Edit — make corrections to the plan file, then dispatch.
-  3. Re-architect — give the architect different guidance, regenerate plan.
+  3. Re-architect — give different guidance, regenerate the plan.
   4. Cancel — write outcome.md as cancelled, close task.
 ```
+
+If a Verification task cannot run here, ask whether to accept that gap and record the answer under `Decisions`; otherwise the review ends `blocked`.
 
 On approve: update plan frontmatter `status: approved`. Then record the baseline once, before the first worker run:
 
