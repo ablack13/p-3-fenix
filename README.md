@@ -20,7 +20,7 @@ p3-fenix-<version>/
 ├── claude-commands/
 │   ├── fx-init.md               ← /fx-init (repo map + rules scaffolding; upgrade mode)
 │   ├── fx-info.md               ← /fx-info
-│   ├── fx-task.md               ← /fx-task <description> | new <description>
+│   ├── fx-task.md               ← /fx-task <description> | new | resume
 │   ├── fx-agent.md              ← /fx-agent rules | list
 │   └── fx-uninstall.md          ← /fx-uninstall (removes Fenix, keeps your files)
 ├── claude-agents/
@@ -56,6 +56,8 @@ p3-fenix-<version>/
 - `/fx-task`: worker must build before handover, tester reviews the real diff and re-runs the checks, approval gate shows the plan text, bounded fix loop, `/fx-task resume <id>`, short path for small changes, guards against architect or tester editing code.
 - `/fx-init`: invariants and cross-cutting facts need `path:line` evidence, one approval, multi-line and composite Gradle modules, build and test tasks in the map.
 - Fixed: an interrupted upgrade could overwrite the backup of your `CLAUDE.md`.
+- Gradle: Worker and tester run Gradle through `.claude/hooks/fx-gradle.sh`, which accepts compile, test, `help` and `projects` only, and runs a task name only if Gradle resolves it exactly. `/fx-init` offers to allow it without a prompt, in `.claude/settings.local.json`, only on your yes. It is not a sandbox: Gradle still runs whatever your build files and tests contain.
+- `/fx-uninstall` keeps your text and copies `CLAUDE.md` to `_claude_backup/` before changing it.
 
 Measured on a three-file Kotlin project, one run per cell, agents only (no orchestrator); 4.0.0 agents on Opus 5.6:
 
@@ -64,7 +66,7 @@ Measured on a three-file Kotlin project, one run per cell, agents only (no orche
 | Small | 111 s, $0.82, 241k tokens | 85 s, $0.41, 242k tokens |
 | Medium | 207 s, $1.26, 436k tokens | 141 s, $0.60, 368k tokens |
 
-Token counts include cached input. All four runs passed review with green tests.
+Token counts include cached input. All four runs passed review with green tests. Measured before the final pre-release fixes.
 
 ### Upgrading from 4.0.0 or 3.2.0
 

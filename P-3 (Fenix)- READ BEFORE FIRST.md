@@ -127,6 +127,8 @@ Every agent has a sibling `<name>-rules.md` file for editable behavior. Run `/fx
 
 The architect and tester carry a `PreToolUse` hook (`.claude/hooks/fx-write-guard.sh`) that lets Edit/Write touch only their own task file. It runs only in a trusted folder, and Bash can bypass it, so `/fx-task` also compares the code before and after each of them.
 
+Worker and tester run Gradle through `.claude/hooks/fx-gradle.sh`, which accepts compile, test, `help` and `projects` only, and runs a task name only if Gradle resolves it exactly. `/fx-init` offers to allow it without a prompt, in `.claude/settings.local.json`, only on your yes. It is not a sandbox: Gradle still runs whatever your build files and tests contain.
+
 #### `architect`
 - **Model:** opus, medium effort. **Writes:** `<task_dir>/architect-plan.md` only.
 - Turns the task, map lines and briefs into items with targets, patterns, success criteria and Verification tasks. Ends with `STATUS: proposed | needs-input | blocked`.
@@ -320,6 +322,7 @@ Shows what will be removed and keeps your files unless you say otherwise.
 | `CLAUDE.md` | Your notes, Fenix block, repo map | Yes — outside the FENIX markers |
 | `_claude_backup/` | Installer backups | Delete when no longer needed |
 | `docs-meta/fenix-files.txt` | Kit version + file hashes | No |
+| `.claude/hooks/fx-*` | Installer, Gradle wrapper, module list, guards | No (changes are replaced on upgrade) |
 | `.claude/rules/git-workflow.md` | Git/PR conventions (always-on) | Yes — fill the placeholders |
 | `.claude/rules/<module>.md` | Per-module invariants (paths:-scoped) | Yes — the main edit point for module knowledge |
 | `docs/info.md` | Authoritative project context | Yes |
