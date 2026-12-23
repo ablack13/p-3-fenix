@@ -103,14 +103,13 @@ Verification: <tasks verbatim; mark any this machine cannot run>
 
 If a Verification task cannot run here, ask whether to accept that gap and record the answer under `Decisions`; otherwise the review ends `blocked`.
 
-On approve: update plan frontmatter `status: approved`. Then record the baseline once, before the first worker run:
+On approve: update plan frontmatter `status: approved`. Then record the baseline before the first worker run:
 
 ```bash
-BASE=$(git stash create); [ -n "$BASE" ] || BASE=$(git rev-parse HEAD); echo "$BASE"
-bash .claude/hooks/fx-snapshot.sh --untracked > tasks/<task_id>/base-untracked.txt
+bash .claude/hooks/fx-baseline.sh tasks/<task_id>
 ```
 
-Write `base: <sha>` into task.md frontmatter and set `phase: worker`. All diffs use BASE plus untracked files that are new or changed since `base-untracked.txt`, excluding `tasks/`.
+It writes `base:` into task.md and `base-untracked.txt`; on later runs it keeps the recorded base. Then set `phase: worker`. All diffs use BASE plus untracked files that are new or changed since `base-untracked.txt`, excluding `tasks/`.
 
 ### Phase 3 — Implementation
 

@@ -477,6 +477,21 @@ check "left alone" test "$(cat "$D/task.md")" = "phase: worker"
 check "fx-task uses it" has "$SRC/claude-commands/fx-task.md" "fx-phase.sh tasks/<task_id>"
 d=$(newrepo phaseinst); install "$d"; check "phase script installed" test -x "$d/.claude/hooks/fx-phase.sh"
 
+echo "== baseline recorded once"
+d=$(newrepo base); install "$d"; (cd "$d" && g add -A && g commit -qm kit); mkdir -p "$d/tasks/t1"
+printf -- '---\nbase:\nphase: approval\n---\nbase: note\n' > "$d/tasks/t1/task.md"; echo new > "$d/loose.txt"
+bl() { (cd "$d" && /bin/bash .claude/hooks/fx-baseline.sh tasks/t1); }
+check "records" test "$(bl)" = "$(git -C "$d" rev-parse HEAD)"
+check "written to frontmatter" test "$(sed -n 2p "$d/tasks/t1/task.md")" = "base: $(git -C "$d" rev-parse HEAD)"
+check "body untouched" has "$d/tasks/t1/task.md" "base: note"
+check "untracked listed" has "$d/tasks/t1/base-untracked.txt" loose.txt
+first="$(bl)"; echo more >> "$d/App.kt"
+check "keeps the first base" test "$(bl)" = "$first"
+printf -- '---\nbase: <commit>\n---\n' > "$d/tasks/t1/task.md"
+check "dirty tree gets a stash commit" test "$(bl)" != "$first"
+check "work stays" has "$d/App.kt" more
+check "fx-task uses it" has "$SRC/claude-commands/fx-task.md" "fx-baseline.sh tasks/<task_id>"
+
 echo "== KMP checks allowed, rewriting and publishing refused"
 for t in linkDebugFrameworkIosArm64 :shared:linkReleaseFrameworkIosSimulatorArm64 detekt :app:lintDebug lint lintRelease ktlintCheck verifySqlDelightMigration :db:verifyCommonMainDatabaseMigration; do check "allows $t" gw "$t"; done
 for t in lintFix lintFixDebug updateLintBaseline updateLintBaselineDebug detektBaseline ktlintFormat lintFormat lintPublish linkDebugExecutableMacosArm64 verifyPaparazziDebug publishFrameworkToMaven installDist connectedDebugAndroidTest deviceCheck; do nocheck "refuses $t" gw "$t"; done

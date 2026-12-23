@@ -72,6 +72,7 @@ Output the whole plan, then stop and wait. Nothing is written before this approv
   Bash(bash .claude/hooks/fx-snapshot.sh *)
   Bash(bash .claude/hooks/fx-dispatch.sh *)
   Bash(bash .claude/hooks/fx-phase.sh *)
+  Bash(bash .claude/hooks/fx-baseline.sh *)
   ```
 - Whether markers exist (refresh in place) or the section will be appended; whether `tasks/` will be created.
 
