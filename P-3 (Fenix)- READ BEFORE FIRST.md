@@ -84,7 +84,7 @@ Reports: map status (modules mapped, or EMPTY → run `/fx-init`), rules counts 
 
 Explicit navigation — see the classification before work begins.
 
-Prints which map sections matched, the module scope, and which code entry points will be opened. Optional override before proceeding. No subagents involved.
+Prints which map sections matched, the module scope, and which code entry points will be opened. Then continues; interrupt to override. No subagents involved.
 
 ### `/fx-task new <description> [briefs:<path>]`
 
@@ -93,7 +93,7 @@ File-based dev-team workflow. A small change (1–2 files, no public API, `expec
 1. **Create task folder** at `tasks/<task_id>/` with `task.md`.
 2. **Navigation** — match against the in-context repo map → `map_sections`, `code_entry_points`, `module_scope`. Aborts to `/fx-init` if the map is empty.
 3. **Architecture** — `architect` writes `architect-plan.md`. Approval gate.
-4. **Implementation** — `worker` builds, tests and writes `worker-log.md`. Pre-review gate.
+4. **Implementation** — `worker` builds, tests and writes `worker-log.md`. The tester starts automatically.
 5. **Review** — `tester` writes `tester-review.md`. Verdict: pass / minor-issues / major-issues / blocked.
 6. **Disposition + outcome** — human chooses: close / re-dispatch worker / cancel. Re-dispatch loops worker → tester (2 rounds, then it asks again). `outcome.md` is written when you close or cancel. If the task changed repo structure, the close prints a **map-refresh hint** (`run /fx-init`).
 

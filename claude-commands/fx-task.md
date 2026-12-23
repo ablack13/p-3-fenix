@@ -114,25 +114,7 @@ The worker writes `tasks/<task_id>/worker-log.md` and ends with its STATUS line.
 After worker completes:
 - Read worker-log.md.
 - If the status is not `complete`, surface the blockers. Never start the tester.
-- Otherwise, present pre-review gate:
-
-```
-Implementation complete: tasks/<task_id>/worker-log.md
-
-Summary:
-  - Plan items done: <N> / <total>
-  - Blocked: <N>
-  - Files created: <N>
-  - Files modified: <N>
-  - Files deleted: <N>
-
-Proceed to review?
-  1. Yes — dispatch tester (recommended).
-  2. Skip review — accept as-is, jump to disposition.
-  3. Cancel — revert worker changes (developer must run git operations).
-```
-
-On yes: update task.md `phase: tester`.
+- If the status is `complete`, set task.md `phase: tester` and start the tester right away (skip to disposition if the developer skipped review).
 
 ### Phase 4 — Review
 
@@ -240,7 +222,7 @@ Code entry points to open: <paths>
 Plus: docs/info.md (if not already read this session)
 ```
 
-5. Wait briefly for override.
+5. Print it and continue without waiting; the developer can interrupt.
 6. Read the entry points, follow code on demand, form a plan, present, proceed after approval.
 
 This mode does NOT invoke architect/worker/tester. Navigation preview + normal task execution.
