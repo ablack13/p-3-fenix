@@ -13,7 +13,7 @@ P-3 (Fenix) is a kit that gives Claude Code:
 1. **A repo map** — a compact navigation index inside `CLAUDE.md` (modules, entry points, cross-cutting facts, "when you need X, look here"). Code is the source of truth; the map only points into it. No per-module prose docs, by design.
 2. **A rules layer** — `.claude/rules/`: always-on git and kit conventions, plus per-module invariants that auto-load when matching files are read.
 3. **A file-based dev workflow** — architect → worker → tester delegation, all artifacts written to disk in `tasks/<task_id>/`.
-4. **A manifest-driven uninstall** — clean removal that restores any pre-existing files.
+4. **A safe install and uninstall** — adds files next to yours and removes only what it owns.
 
 Five slash commands, three subagents, file conventions for `.claude/rules/` and `tasks/`. That's the whole surface.
 
@@ -28,14 +28,12 @@ v3's wings/rooms/drawers documentation system — per-module `docs/` trees, `/fx
 ```
 your-project/
 ├── CLAUDE.md                 ← read every session: bootstrap, REPO MAP, navigation rule
-├── _claude_backup/           ← (pre-install backup + upgrade archives — IGNORED)
-├── .fenix-manifest.json      ← install record, used by /fx-uninstall
+├── _claude_backup/           ← (installer backups — IGNORED)
 ├── .claude/
 │   ├── commands/             ← /fx-* slash commands
 │   ├── agents/               ← architect, worker, tester + per-agent rules files
 │   └── rules/
 │       ├── git-workflow.md       ← always-on (no paths: — on purpose)
-│       ├── fenix-conventions.md  ← always-on (no paths: — on purpose)
 │       └── <module>.md           ← paths:-scoped, created by /fx-init on your approval
 ├── docs/
 │   ├── info.md               ← authoritative project context (yours)
@@ -62,23 +60,23 @@ Generate or refresh the repo map + scaffold rules. Idempotent.
 
 **What it does (in phases):**
 
-1. **Pre-flight** — locates the `FENIX:MAP` markers in `CLAUDE.md`, checks rules files, `docs/info.md`, `tasks/`, manifest.
+1. **Pre-flight** — locates the `FENIX:MAP` markers in `CLAUDE.md`, checks rules files, `docs/info.md`, `tasks/`.
 2. **Discover** — one Sonnet `Explore` subagent reads build files and entry points and returns map, stack, project facts and rule candidates. Claims need `path:line` evidence, checked before you see them.
 3. **Plan** — the only approval: the map (on a re-run, what was added, changed, removed), rules files, `info.md`, git conventions read from history, and the optional Gradle permission.
 4. **Write** — replaces map content between the markers (appends the section if markers are missing), creates approved rules files from `docs-meta/templates/rules-module.md`, never overwrites existing ones.
-5. **Top-level files** — drafts `info.md` if missing, fills `CLAUDE.md` placeholders (`Stack`, `Local environment`), creates `tasks/`, updates `.fenix-manifest.json`.
+5. **Top-level files** — drafts `info.md` if missing, fills `CLAUDE.md` placeholders (`Stack`, `Local environment`), creates `tasks/`.
 
 Re-run any time the structure changes — only the text between the markers is regenerated; everything else in `CLAUDE.md` is yours.
 
 ### `/fx-init upgrade [version]`
 
-Update the installed kit from inside Claude Code. Reads the manifest, resolves the target release, shows a plan, runs `install-online.sh` on approval. See "Upgrading" in `README.md` / `docs-meta/runbook.md`.
+Update the installed kit from inside Claude Code. Resolves the target release, shows a plan, runs `install-online.sh` on approval. See "Upgrading" in `README.md` / `docs-meta/runbook.md`.
 
 ### `/fx-info`
 
 Read-only status check. Cheap, fast, doesn't trigger anything.
 
-Reports: map status (modules mapped, or EMPTY → run `/fx-init`), rules counts (always-on vs path-scoped), `CLAUDE.md` placeholder state, open/closed tasks, manifest version and action count.
+Reports: map status (modules mapped, or EMPTY → run `/fx-init`), rules counts (always-on vs path-scoped), `CLAUDE.md` placeholder state, open/closed tasks, kit version, changed and missing kit files.
 
 ### `/fx-task <description>`
 
@@ -115,15 +113,9 @@ List all agents with tool access.
 
 ### `/fx-uninstall`
 
-Manifest-driven removal of every file Fenix created.
+`/fx-uninstall` shows the full list first. It removes kit files whose hash matches and the Fenix block in `CLAUDE.md`. It asks before touching files you changed, `docs/`, `tasks/`, generated rules or the map, and never deletes your files or backups.
 
-- Reads `.fenix-manifest.json`, walks entries in reverse order.
-- Removes Fenix-created files (commands, agents, rules, templates, `CLAUDE.md`).
-- Restores `_claude_backup/CLAUDE.md` and `_claude_backup/.claude/` to their original locations. The backup folder itself is removed only if empty — `<version>-upgrade/` archives (including the 4.0.0 docs sweep) are intentionally kept for manual recovery.
-- Warns about user content before deleting: edited `.claude/rules/` files, open tasks. Legacy 3.x manifests: stub-filled docs and Fenix-linked reference files are handled by their legacy branches.
-- Provides explicit instructions for git-stashing before uninstall if needed.
-
-Flags: `--dry-run`, `--keep <path>`, `--force`.
+Flag: `--dry-run`.
 
 ---
 
@@ -156,7 +148,6 @@ The architect and tester carry a `PreToolUse` hook (`.claude/hooks/fx-write-guar
 ```
 .claude/rules/
 ├── git-workflow.md          ← always-on: commit/PR/branch conventions (edit the placeholders!)
-├── fenix-conventions.md     ← always-on: kit-wide agent behavior
 └── <module>.md              ← per-module invariants, loads on matching READ
 ```
 
@@ -169,7 +160,7 @@ paths:
 ---
 ```
 
-Keep scoped files under ~40 lines — invariants, not documentation. `/fx-init` suggests candidates and creates only what you approve; it never overwrites an existing rules file. **Do not add `paths:` to the two always-on files** — unscoped is what makes git rules apply to "prepare a PR description".
+Keep scoped files under ~40 lines — invariants, not documentation. `/fx-init` suggests candidates and creates only what you approve; it never overwrites an existing rules file. **Do not add `paths:` to `git-workflow.md`** — unscoped is what makes git rules apply to "prepare a PR description".
 
 ### Tasks (file-based dev workflow)
 
@@ -219,38 +210,33 @@ Silent for normal tasks. Use `/fx-task <description>` to see the navigation deci
 
 ## Rules — how they load
 
-- **Always-on** (`git-workflow.md`, `fenix-conventions.md`): load at session start, like `CLAUDE.md`. No `paths:` frontmatter — that's the feature.
+- **Always-on** (`git-workflow.md`): load at session start, like `CLAUDE.md`. No `paths:` frontmatter — that's the feature.
 - **Path-scoped** (`<module>.md`): load when a file matching the glob is READ. They're summarized away at compaction and reload on the next matching read — the worker's read-before-edit discipline covers this.
 - Requires Claude Code ≥ 2.0.64. Before relying on the mechanics, run the two live checks in `docs-meta/runbook.md` § "Verify rules mechanics on your CLI version" (read-vs-write trigger, compaction survival). Keep rules at project level — user-level `~/.claude/rules/` with `paths:` were ignored (claude-code#21858).
 
 ---
 
-## Backup folder and uninstall
+## Install, upgrade, uninstall
 
-### What happens at install if you already had a CLAUDE.md or .claude/ folder
+**Install**
 
-The setup script moves any pre-existing `CLAUDE.md` and `.claude/` into a sibling `_claude_backup/` folder *before* installing Fenix. Inside that folder it writes:
+- Adds Fenix files next to yours. Your settings, hooks, skills, commands and agents stay active.
+- Keeps your `CLAUDE.md` and adds one `FENIX:BEGIN … FENIX:END` block plus the map section; imports `AGENTS.md` if you have one.
+- If a file of yours has the same path as a Fenix file (or an agent the same name), it stops before writing anything. Re-run with `--skip <path>`, `--replace <path>`, `--skip-all` or `--replace-all`.
+- Writes `docs-meta/fenix-files.txt`: the version and a hash per kit file. Nothing edits it.
 
-- `IGNORE_THIS_FOLDER.md` — disclaimer telling Claude (and any agent) the folder is archival data and must not be read or followed.
-- `.claudeignore` — defense-in-depth pattern matching everything in the folder.
+**Upgrade**
 
-The fresh Fenix `CLAUDE.md` and `.claude/` then install into a clean slate. The pre-existing content stays untouched in `_claude_backup/` for the lifetime of the install. Upgrade archives (`_claude_backup/<version>-upgrade/`) live alongside it.
+- Kit files are compared by hash. A file you changed is backed up to `_claude_backup/<version>-upgrade/` before it is replaced or removed; backups are never overwritten.
+- Your `*-rules.md` edits stay, with the new version beside them as `*.new`.
+- In `CLAUDE.md` only the Fenix block changes. `docs/`, `.claude/rules/` and `tasks/` stay.
+- An interrupted run can simply be run again.
+- A file you kept with `--skip` counts as changed: if a later kit changes it, it is backed up and replaced.
+- 3.2.0 and 4.0.0 are migrated once: what the old install moved into `_claude_backup/` comes back, and `.fenix-manifest.json` is archived. 3.0.0 and 3.1.0 must upgrade to 3.2.0 first.
 
-Don't edit `_claude_backup/` manually — `/fx-uninstall` reads the manifest to know what to restore.
+**Uninstall**
 
-### What `/fx-uninstall` does
-
-Reads `.fenix-manifest.json`, walks entries in reverse:
-1. Removes Fenix-created files and folders (including `.claude/rules/` files it created).
-2. Restores `_claude_backup/CLAUDE.md` and `_claude_backup/.claude/` to repo root.
-3. Deletes `_claude_backup/`'s disclaimer markers, then the folder itself only if empty — `<version>-upgrade/` archives are kept for manual recovery.
-4. Deletes `.fenix-manifest.json`.
-
-(Legacy pre-3.0.0 installs that used the old `CLAUDE.md.old` quarantine flow are still handled, as are 3.x manifests with stub-fill / reference-link entries.)
-
-Before deleting anything, the command shows a preflight report flagging user content (rules files you've edited, open tasks) with exact `git stash` commands to back up before proceeding.
-
-User work is never silently destroyed. The command requires explicit confirmation.
+`/fx-uninstall` shows the full list first. It removes kit files whose hash matches and the Fenix block in `CLAUDE.md`. It asks before touching files you changed, `docs/`, `tasks/`, generated rules or the map, and never deletes your files or backups.
 
 ---
 
@@ -302,7 +288,7 @@ Lists all agent rules files. Open the one you want to tune in your editor. Save.
 /fx-uninstall
 ```
 
-Reviews everything that will be removed, warns about user content, restores `_claude_backup/` contents to their original locations. Manifest-driven, surgical.
+Shows what will be removed and keeps your files unless you say otherwise.
 
 ---
 
@@ -320,7 +306,7 @@ Reviews everything that will be removed, warns about user content, restores `_cl
 
 **Worker got blocked mid-execution.** Check `tasks/<task_id>/worker-log.md` "Blockers". Either resolve and re-dispatch, or cancel.
 
-**I upgraded from 3.2.0 — where are my old docs?** In `_claude_backup/4.0.0-upgrade/`, exactly as they were (wings, rooms, drawers, reference scaffolding). Move anything still valuable into rules files or the map; hand-written `reference/` files were left in place.
+**I upgraded from 3.2.0 — where are my old docs?** In `_claude_backup/<version>-upgrade/`, exactly as they were (wings, rooms, drawers, reference scaffolding). Move anything still valuable into rules files or the map; hand-written `reference/` files were left in place.
 
 **My CLI is older than 2.0.64.** `.claude/rules/` won't load. Upgrade Claude Code, or temporarily inline the git rules into `CLAUDE.md`.
 
@@ -330,11 +316,10 @@ Reviews everything that will be removed, warns about user content, restores `_cl
 
 | Path | Purpose | Edit by hand? |
 |---|---|---|
-| `CLAUDE.md` | Bootstrap, repo map, navigation rule | Yes — everything OUTSIDE the FENIX:MAP markers is yours |
-| `_claude_backup/` | Pre-install backup + upgrade archives | Don't — restored on uninstall |
-| `.fenix-manifest.json` | Install record for /fx-uninstall | No (auto-managed) |
+| `CLAUDE.md` | Your notes, Fenix block, repo map | Yes — outside the FENIX markers |
+| `_claude_backup/` | Installer backups | Delete when no longer needed |
+| `docs-meta/fenix-files.txt` | Kit version + file hashes | No |
 | `.claude/rules/git-workflow.md` | Git/PR conventions (always-on) | Yes — fill the placeholders |
-| `.claude/rules/fenix-conventions.md` | Kit-wide agent behavior (always-on) | Yes (rarely) |
 | `.claude/rules/<module>.md` | Per-module invariants (paths:-scoped) | Yes — the main edit point for module knowledge |
 | `docs/info.md` | Authoritative project context | Yes |
 | `docs/DISCLAIMER.md` | Session bootstrap messages | Yes |
