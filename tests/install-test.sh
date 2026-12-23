@@ -253,8 +253,32 @@ echo "== uninstall without list"
 d=$(newrepo nolist); install "$d"; rm "$d/docs-meta/fenix-files.txt"
 nocheck "stops" kitcmd "$d" uninstall --apply; check "explains restore" has "$W/last.log" "git checkout"
 
+# --- upgrade as an installed 4.0.0 runs it ----------------------------------
+echo "== /fx-init upgrade commands from 4.0.0 (curl stubbed)"
+mkdir -p "$W/bin"
+cat > "$W/bin/curl" <<STUB
+#!/bin/bash
+url=""; out=""
+while [[ \$# -gt 0 ]]; do case "\$1" in -o) out="\$2"; shift ;; http*) url="\$1" ;; esac; shift; done
+case "\$url" in
+  *releases/latest) echo '{"tag_name":"$VER"}' ;;
+  *install-online.sh) cat "$W/src/scripts/install-online.sh" ;;
+  */$VER/p3-fenix-$VER.zip) cp "$W/src/dist/p3-fenix-$VER.zip" "\$out" ;;
+  *) exit 22 ;;
+esac
+STUB
+chmod +x "$W/bin/curl"
+URL=https://raw.githubusercontent.com/ablack13/p-3-fenix/main/scripts/install-online.sh
+for form in latest pinned; do
+  prepare 4.0.0 "online-$form" 1; d="$W/r/online-$form"
+  if [[ $form == latest ]]; then cmd="curl -fsSL $URL | bash"; else cmd="FENIX_VERSION=$VER bash -c \"\$(curl -fsSL $URL)\""; fi
+  check "online upgrade ($form)" bash -c "cd '$d' && export PATH='$W/bin':\$PATH && $cmd"
+  survive "$d" 4.0.0 1
+done
+
 # --- zip --------------------------------------------------------------------
 echo "== install from the zip"
+check "zip list matches its files" bash -c "mkdir '$W/v' && cd '$W/v' && unzip -q '$W/src/dist/p3-fenix-$VER.zip' && cd p3-fenix-$VER && python3 -I claude-hooks/fx-kit.py list --kit . --version $VER | cmp - fenix-files.txt"
 d=$(newrepo zip); unzip -q "$W/src/dist/p3-fenix-$VER.zip" -d "$W/z"
 check "zip install" bash -c "cd '$d' && /bin/bash '$W/z/p3-fenix-$VER/scripts/setup.sh'"
 check "no dev files in zip" bash -c "! unzip -l '$W/src/dist/p3-fenix-$VER.zip' | grep -E 'prompt|/tests/|/build/|\.git/'"

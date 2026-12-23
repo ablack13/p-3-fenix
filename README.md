@@ -40,6 +40,36 @@ p3-fenix-<version>/
                                   ← dev-workflow artifact templates
 ```
 
+## What's new in v5.0.0
+
+### Breaking changes
+
+- **No more `.fenix-manifest.json`.** `docs-meta/fenix-files.txt` (version + hash per kit file) replaces it, and per-version upgrade JSON is gone.
+- **Install no longer moves your `.claude/` or `CLAUDE.md` aside.** Fenix adds its files next to yours and one marked block to your `CLAUDE.md`. Name clashes stop the install.
+- **`fenix-conventions.md` is gone;** its content is in the Fenix block.
+- **New agent contracts and file formats.** Every agent replies with a `STATUS:` line; `architect-plan.md`, `worker-log.md` and `tester-review.md` have new layouts. Finish or close open tasks before upgrading.
+- **Agents pin their models:** architect on Opus, worker and tester on Sonnet (the plan can pick Opus for risky work).
+- `/fx-init`, `/fx-task` and `/fx-uninstall` run only when you type them.
+
+### Improvements
+
+- `/fx-task`: worker must build before handover, tester reviews the real diff and re-runs the checks, approval gate shows the plan text, bounded fix loop, `/fx-task resume <id>`, short path for small changes, guards against architect or tester editing code.
+- `/fx-init`: every claim needs `path:line` evidence, one approval, multi-line and composite Gradle modules, build and test tasks in the map.
+- Fixed: an interrupted upgrade could overwrite the backup of your `CLAUDE.md`.
+
+Measured on a three-file Kotlin project, one run per cell, agents only (no orchestrator); 4.0.0 agents on Opus 5.6:
+
+| Task | 4.0.0 | 5.0.0 |
+|---|---|---|
+| Small | 111 s, $0.82, 241k tokens | 85 s, $0.41, 242k tokens |
+| Medium | 207 s, $1.26, 436k tokens | 141 s, $0.60, 368k tokens |
+
+Token counts include cached input. All four runs passed review with green tests.
+
+### Upgrading from 4.0.0 or 3.2.0
+
+Commit first, then run `/fx-init upgrade` or the installer. The migration brings back what the old install moved into `_claude_backup/`, keeps your map and edits, and lists anything you should check. See [Upgrading](#upgrading-an-existing-install).
+
 ## What's new in v4.0.0
 
 **v4 removes the documentation system.** Wings/rooms/drawers, `/fx-doc`, the module-auditor, module-discoverer, freshness-scanner, reference-linker, the hint index, the task router, and the doc cache are gone — not optimized, removed. The v3 product was a docs layer; the v4 product is **navigation + rules + workflow**.
