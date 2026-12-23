@@ -88,7 +88,7 @@ Prints which map sections matched, the module scope, and which code entry points
 
 ### `/fx-task new <description> [briefs:<path>]`
 
-File-based dev-team workflow. Six phases:
+File-based dev-team workflow. A small change (1–2 files, no public API, `expect`/`actual`, Gradle, DI or DB schema change) can be done in the main session if you confirm. Otherwise six phases:
 
 1. **Create task folder** at `tasks/<task_id>/` with `task.md`.
 2. **Navigation** — match against the in-context repo map → `map_sections`, `code_entry_points`, `module_scope`. Aborts to `/fx-init` if the map is empty.

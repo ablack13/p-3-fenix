@@ -101,7 +101,7 @@ No `<module>/docs/` folders — by design. The map points into the code; agents 
 
 ## Dev workflow (unchanged core, v4 contracts)
 
-`/fx-task new <description> [briefs:<path>]`:
+`/fx-task new <description> [briefs:<path>]` (a small change, 1–2 files with no public API, `expect`/`actual`, Gradle, DI or DB schema impact, can be done in the main session if you confirm):
 
 1. **Task folder** — `tasks/<YYYYMMDD-HHMM-slug>/task.md`.
 2. **Navigation** — match the request against the in-context map; produce `map_sections`, `code_entry_points`, `module_scope`.

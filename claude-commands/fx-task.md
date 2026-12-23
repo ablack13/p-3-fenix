@@ -19,6 +19,10 @@ Two modes based on the first word:
 
 The task description is everything after `new`. Optional `briefs:<path>` (folder or file) attaches external context. The path can also be mentioned naturally in the description ("per 2105/spec.md", "see briefs/PM-1234/").
 
+### Short path (check first)
+
+If the change clearly fits in 1–2 files and touches no public API, `expect`/`actual`, Gradle file, DI wiring or DB schema, suggest doing it in the main session and wait for the developer to confirm. If confirmed: no agents and no task folder; make the change, then compile and run the relevant tests.
+
 ### Phase 0 — Create task folder
 
 1. Generate `task_id` = `<YYYYMMDD-HHMM>-<short-slug-from-description>`.
@@ -246,5 +250,5 @@ Stop.
 - Mode 1 is file-based throughout. Every agent writes to `tasks/<task_id>/`. Chat output is summary pointers.
 - Never auto-accept tester verdicts. Disposition is always developer-decided.
 - If the repo map is empty, stop and direct to `/fx-init`.
-- Even small tasks go through architect → worker → tester in mode 1. The discipline is the value.
+- Mode 1 uses architect → worker → tester unless the developer confirms the short path.
 - Nobody in this workflow edits `CLAUDE.md`, `.claude/rules/`, or `docs/` — map refreshes are `/fx-init`'s job, suggested at close when structure changed.
