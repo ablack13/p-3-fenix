@@ -37,7 +37,7 @@ If the change clearly fits in 1–2 files and touches no public API, `expect`/`a
 
 ### Phase 1 — Navigation
 
-The repo map lives in `CLAUDE.md` (between the `FENIX:MAP` markers) and is already in context — no file read needed.
+The repo map lives in `CLAUDE.md` (between the `FENIX:MAP` markers) and is normally already in context. If it is empty in context, or `/fx-init` ran in this session, read `CLAUDE.md` from disk.
 
 1. If the map sections are empty (fresh install, `/fx-init` never ran), abort with "run /fx-init first".
 2. Match the description against `When you need X, look here` and `Entry points`. Pick the relevant lines.

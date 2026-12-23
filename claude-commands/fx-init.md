@@ -1,6 +1,6 @@
 # /fx-init — Generate the repo map + scaffold rules
 
-Bootstrap or refresh the P-3 v4 context system: the repo map inside `CLAUDE.md`, the `.claude/rules/` files, and `docs/info.md`. Idempotent — safe to re-run; a re-run refreshes the map and fills gaps, never overwrites user content.
+Bootstrap or refresh the P-3 v4 context system: the repo map inside `CLAUDE.md`, the `.claude/rules/` files, and `docs/info.md`. Idempotent — safe to re-run; a re-run refreshes the map and fills gaps. Text between the map markers is regenerated, so manual notes belong outside them; nothing else you wrote is overwritten.
 
 ## Modes
 
@@ -55,22 +55,25 @@ If the first argument is `upgrade`, jump straight to "Upgrade mode" and skip the
 
 5. **Verify before showing anything.** Every module from step 3 is in the map; composite builds are listed separately; report any that is missing. Every path exists. For every citation, print just that line (`sed -n '<line>p' <path>`) and confirm it supports the claim. Drop what fails and list it in the plan.
 
-## Phase 2 — Plan
+## Phase 2 — Plan (the only approval)
 
-Output the plan. Stop. Wait for human approval.
+Output the whole plan, then stop and wait. Nothing is written before this approval, and nothing asks for a second one.
 
-Include:
-- The generated map content (full text — it's short).
+- The map: full text on a first run; on a re-run, what is **added**, **changed** and **removed**.
 - The `path:line` evidence behind each cross-cutting fact and invariant, and what was dropped. Evidence stays out of the map.
-- Whether markers exist (refresh in place) or the section will be appended.
-- Suggested per-module rules files (only for modules with real invariants worth stating — suggest, don't spam). Existing rules files listed as "kept as-is".
-- Whether `docs/info.md` will be drafted.
-- Whether `CLAUDE.md` placeholders (`Stack`, `Local environment`) will be populated.
-- Whether `tasks/` will be created.
+- Suggested per-module rules files. Existing rules files listed as "kept as-is".
+- `docs/info.md` draft, if flagged. `CLAUDE.md` `Stack` and `Local environment` text, if flagged.
+- `git-workflow.md` lines marked "edit me": the value inferred from `git log` and branch names. Lines history can't answer go into one question; unanswered lines are deleted.
+- The Gradle permission offer (Gradle projects): show these rules for `.claude/settings.local.json`, say that Gradle runs whatever the build files and tests contain. They are added only on an explicit yes, keeping existing settings.
+  ```
+  Bash(bash .claude/hooks/fx-gradle.sh *)
+  Bash(bash .claude/hooks/fx-snapshot.sh *)
+  ```
+- Whether markers exist (refresh in place) or the section will be appended; whether `tasks/` will be created.
 
 ## Phase 3 — Write the map + rules
 
-On approval:
+On approval, write everything approved, including the `git-workflow.md` lines and the permission rules:
 
 1. **Map:** replace everything between `FENIX:MAP:START` and `FENIX:MAP:END` in `CLAUDE.md` with the approved content. If markers are missing, append the full `## Repo map — ALWAYS navigate from here` section (markers included) at the end of `CLAUDE.md`. Never touch content outside the markers.
    Manifest entry: `{action: "modify", path: "CLAUDE.md", phase: "init", changes: "repo map refresh"}`.
@@ -79,21 +82,12 @@ On approval:
 
 ## Phase 4 — Generate top-level files
 
-### Gradle permission (Gradle projects only)
-
-Offer to let `/fx-task` compile and test without a prompt. Show the rules, say that Gradle runs whatever the build files and tests contain, and add them to `permissions.allow` in `.claude/settings.local.json` only on an explicit yes, keeping all existing settings:
-
-```
-Bash(bash .claude/hooks/fx-gradle.sh *)
-Bash(bash .claude/hooks/fx-snapshot.sh *)
-```
-
 ### `docs/info.md`
 
 If flagged in Phase 0:
 1. Inspect: `settings.gradle.kts`, `gradle/libs.versions.toml`, `build.gradle.kts` files, root `README.md`.
 2. Draft `docs/info.md` matching the template structure.
-3. Show the draft to the user. Apply edits if requested. Save.
+3. Save the version approved in Phase 2.
 4. Add to manifest: `{action: "create", path: "docs/info.md", phase: "init"}`.
 
 ### `CLAUDE.md` placeholders
@@ -101,7 +95,7 @@ If flagged in Phase 0:
 If flagged:
 1. Populate `## Stack` from discovered toolchain.
 2. Populate `## Local environment` with sensible defaults.
-3. Show the diff. Apply edits if requested. Save.
+3. Save the version approved in Phase 2.
 4. Manifest entry: `{action: "modify", path: "CLAUDE.md", phase: "init", changes: "populated placeholders"}`.
 
 DO NOT replace the bootstrap protocol, task navigation rule, slash commands list, or subagents list.
@@ -160,9 +154,9 @@ info.md: drafted / left untouched
 tasks/: created / already present
 Manifest: .fenix-manifest.json (<entry-count> entries total)
 
-Next: skim the map section in CLAUDE.md and the generated rules — edit freely,
-/fx-init never overwrites your edits. Re-run /fx-init after big structure
-changes to refresh the map.
+Next: run /clear so the new map is loaded. Put manual notes outside the map
+markers: a re-run regenerates what is between them. Re-run /fx-init after big
+structure changes.
 ```
 
 ---

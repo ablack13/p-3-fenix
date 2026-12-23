@@ -64,7 +64,7 @@ Generate or refresh the repo map + scaffold rules. Idempotent.
 
 1. **Pre-flight** — locates the `FENIX:MAP` markers in `CLAUDE.md`, checks rules files, `docs/info.md`, `tasks/`, manifest.
 2. **Discover** — one Sonnet `Explore` subagent reads build files and entry points and returns map, stack, project facts and rule candidates. Claims need `path:line` evidence, checked before you see them.
-3. **Plan** — shows the full generated map, suggested per-module rules files, and what else will be touched. Awaits approval.
+3. **Plan** — the only approval: the map (on a re-run, what was added, changed, removed), rules files, `info.md`, git conventions read from history, and the optional Gradle permission.
 4. **Write** — replaces map content between the markers (appends the section if markers are missing), creates approved rules files from `docs-meta/templates/rules-module.md`, never overwrites existing ones.
 5. **Top-level files** — drafts `info.md` if missing, fills `CLAUDE.md` placeholders (`Stack`, `Local environment`), creates `tasks/`, updates `.fenix-manifest.json`.
 
