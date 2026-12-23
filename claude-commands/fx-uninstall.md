@@ -82,8 +82,11 @@ Reference file was linked. The reference file itself was created by the user; Fe
 - Strip the Fenix frontmatter from it (revert to plain markdown).
 - Note in the report.
 
-#### action: `create-task`
-Task folder was created in `tasks/`. These contain user work — preserve by default, warn user.
+#### action: `create-task` *(written by 4.x)*
+Ignore: task folders are found on disk (below).
+
+#### Task folders
+List `tasks/*/`. They contain user work — preserve by default, warn the user.
 
 ### Step 3: Preflight — preview and warn
 

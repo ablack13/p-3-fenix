@@ -27,14 +27,13 @@ If the change clearly fits in 1–2 files and touches no public API, `expect`/`a
 ### Phase 0 — Create task folder
 
 1. Generate `task_id` = `<YYYYMMDD-HHMM>-<short-slug-from-description>`.
-2. Create folder `tasks/<task_id>/`.
+2. If `tasks/<task_id>/` already exists, stop and say so; never reuse or overwrite it. If another task's `task.md` has `phase: worker`, stop: two workers in one working tree corrupt each other's diffs. Suggest `resume` or a separate `git worktree`. Otherwise create the folder.
 3. Read `docs-meta/templates/task.md`. Write `tasks/<task_id>/task.md` populated with:
    - Description as provided.
    - Briefs paths if any.
    - Created timestamp.
    - `status: open`, `phase: created`.
    - All phase rows in the status table set to `pending`.
-4. Add manifest entry: `{action: "create-task", task_id, path: "tasks/<task_id>/", timestamp: "..."}`.
 
 ### Phase 1 — Navigation
 
