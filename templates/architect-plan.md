@@ -5,6 +5,8 @@ status: proposed | needs-input | blocked | approved
 
 # Plan: <one-line task summary>
 
+Worker: sonnet | opus — <short reason>
+
 ## Items
 
 | Id | Action | Path + symbol | What changes | Success criterion |

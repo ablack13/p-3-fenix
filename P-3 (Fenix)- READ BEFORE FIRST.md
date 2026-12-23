@@ -140,7 +140,7 @@ The architect and tester carry a `PreToolUse` hook (`.claude/hooks/fx-write-guar
 - Turns the task, map lines and briefs into items with targets, patterns, success criteria and Verification tasks. Ends with `STATUS: proposed | needs-input | blocked`.
 
 #### `worker`
-- **Model:** sonnet, medium effort. **The only Fenix agent that writes project code.** Never edits `CLAUDE.md`, `.claude/`, or `docs/`.
+- **Model:** sonnet, medium effort; the plan's `Worker:` line can pick opus for risky work (concurrency, interop, migrations, subtle domain logic). **The only Fenix agent that writes project code.** Never edits `CLAUDE.md`, `.claude/`, or `docs/`.
 - Implements the plan, runs every Verification task, then writes `worker-log.md`. Ends with `STATUS: complete | blocked`.
 
 #### `tester`

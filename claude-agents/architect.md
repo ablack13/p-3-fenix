@@ -40,6 +40,7 @@ First, in one parallel batch, read `.claude/agents/architect-rules.md`, `docs-me
 - **Context for the worker:** patterns to copy, with path + symbol.
 - **Verification:** exact compile and test tasks for every touched module and source set (common, Android, iOS). Mark those that need macOS.
 - **Decisions, Assumptions, Risks, Open questions.**
+- **Worker:** one line, `Worker: sonnet` or `Worker: opus`, plus a short reason. Choose `opus` only for concurrency or shared state, `expect`/`actual` or Swift interop, DB migrations, or complex domain logic where wrong code can still compile and pass tests.
 
 Write nothing else. Your final reply is `STATUS: <status>` (same as the file's `status`) on the first line, then at most 5 lines.
 

@@ -60,7 +60,7 @@ Briefs: <path or "none">
 
 ### Phase 2 — Architecture
 
-Never pass a per-call `model` or `effort` to any Fenix agent: it overrides the agent's frontmatter.
+Models come from agent frontmatter: never pass a per-call `model` or `effort`. The one exception is the worker's `model`, taken from the plan's `Worker:` line.
 
 Spawn the **`architect`** subagent via Task with `subagent_type=architect`. Pass:
 
@@ -81,6 +81,7 @@ After the architect completes, set task.md `phase: approval` and read the plan.
 ```
 Architect plan ready: tasks/<task_id>/architect-plan.md
 
+Worker: <the plan's `Worker:` line; the developer may change it>
 Files: <every action + path from Items>
 Decisions: <verbatim>
 Assumptions: <verbatim>
@@ -106,7 +107,7 @@ Write `base: <sha>` into task.md frontmatter and set `phase: worker`. All diffs 
 
 ### Phase 3 — Implementation
 
-Spawn **`worker`** via Task with `subagent_type=worker`. Pass `task_dir` only.
+Spawn **`worker`** via Task with `subagent_type=worker` and `model` set to the plan's `Worker:` value (also on re-runs and `resume`). Pass `task_dir` only.
 
 The worker writes `tasks/<task_id>/worker-log.md` and replies with its STATUS line.
 
@@ -147,7 +148,7 @@ Recommendation logic:
 
 ### Fix loop
 
-On `major-issues`, or a `blocked` worker, offer re-dispatch. Spawn the worker again with `task_dir` plus `tester-review.md` or the developer's answer: it keeps done items, appends to the log and may edit files named in findings. Then the tester checks the fixes and the whole Verification again. Count rounds in task.md `fix_rounds`; after 2, stop and ask the developer how to continue. Never close the task on your own.
+On `major-issues`, or a `blocked` worker, offer re-dispatch. Spawn the worker again with `task_dir` plus `tester-review.md` or the developer's answer: it keeps done items, appends to the log and may edit files named in findings. Then the tester checks the fixes and the whole Verification again. Count rounds in task.md `fix_rounds`; after 2, stop and ask the developer how to continue. If a `sonnet` worker has been `blocked` or drawn `major-issues` twice (first run included), suggest `opus` for the next round; on yes, update the plan's `Worker:` line. Never close the task on your own.
 
 ### Phase 6 — Outcome (only when the developer closes or cancels)
 

@@ -105,7 +105,7 @@ No `<module>/docs/` folders — by design. The map points into the code; agents 
 
 1. **Task folder** — `tasks/<YYYYMMDD-HHMM-slug>/task.md`.
 2. **Navigation** — match the request against the in-context map; produce `map_sections`, `code_entry_points`, `module_scope`.
-3. **Architect** — writes `architect-plan.md` (items with success criteria, patterns, Verification tasks, decisions, assumptions, risks). Approval gate.
+3. **Architect** — writes `architect-plan.md` (items with success criteria, patterns, Verification tasks, decisions, assumptions, risks, and `Worker: sonnet | opus`, which you can change). Approval gate.
 4. **Worker** — executes the approved plan, runs Verification, writes `worker-log.md`; only writer of project code.
 5. **Tester** — checks the real diff and re-runs Verification, `tester-review.md`, verdict.
 6. **Disposition** — human decides: close / re-dispatch / cancel. `outcome.md` written; map-refresh hint if structure changed. A re-dispatch loops worker → tester, at most 2 rounds before it asks you again.
