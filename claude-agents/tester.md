@@ -25,7 +25,7 @@ First, in one parallel batch, read `.claude/agents/tester-rules.md`, `docs-meta/
 In this order:
 
 1. Read the real diff: `git diff <BASE>`, plus untracked files that are new or changed since `base-untracked.txt` (ignore `tasks/`). Form findings now.
-2. Run every Verification task yourself (Gradle: `bash .claude/hooks/fx-gradle.sh <tasks>`), even if it was run before. Normal caching is fine. Check in the test reports that the expected tests really ran.
+2. Run every Verification task yourself (Gradle: `bash .claude/hooks/fx-gradle.sh <tasks>`, on its own, not chained; it prints the exit code), even if it was run before. Normal caching is fine. Check in the test reports that the expected tests really ran.
 3. Check each success criterion. Cite `path:line` or command + exit code. "The worker says so" is not evidence.
 4. Look for what a build can't catch: logic, error and edge cases, threading and coroutines, missing platform actuals.
 5. Check that new tests assert the new behavior and that no test was removed or weakened.
