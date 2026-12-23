@@ -40,11 +40,7 @@ If the first argument is `upgrade`, jump straight to "Upgrade mode" and skip the
 
 2. Read `docs/info.md` if customized (authoritative context).
 
-3. Discover modules from `settings.gradle.kts` (or equivalent manifest for non-Gradle projects). Run:
-   ```
-   grep -E "^include" settings.gradle.kts
-   ```
-   This is canonical. Don't directory-scan.
+3. Discover modules. Gradle: `bash .claude/hooks/fx-modules.sh` prints `module <path> <dir>` (respecting `projectDir`) and `composite <dir>` for `includeBuild`. If it exits 3, includes are computed: run `bash .claude/hooks/fx-gradle.sh projects` and use that list. Other build tools: read their project manifest. Don't directory-scan.
 
 4. **Spawn ONE scan subagent** (`subagent_type=Explore`, `model: sonnet`). Pass the module list, the current map (if any), `docs/info.md` and this instruction:
 
@@ -57,7 +53,7 @@ If the first argument is `upgrade`, jump straight to "Upgrade mode" and skip the
 
    The scan runs in the subagent. Don't read build files yourself: it would pull every module's detail into this context.
 
-5. **Verify before showing anything.** Every path exists. For every citation, print just that line (`sed -n '<line>p' <path>`) and confirm it supports the claim. Drop what fails and list it in the plan.
+5. **Verify before showing anything.** Every module from step 3 is in the map; composite builds are listed separately; report any that is missing. Every path exists. For every citation, print just that line (`sed -n '<line>p' <path>`) and confirm it supports the claim. Drop what fails and list it in the plan.
 
 ## Phase 2 — Plan
 

@@ -50,7 +50,9 @@ log="$(mktemp "$logs/log.XXXXXX")"
 code=0
 ./gradlew --console=plain "$@" >"$log" 2>&1 || code=$?
 
-if [[ "${1}" == "help" || "${1}" == "projects" ]]; then
+if [[ "${1}" == "projects" ]]; then
+  cat "$log"
+elif [[ "${1}" == "help" ]]; then
   tail -n 40 "$log"
 else
   grep -E '^(e:|w: .*error|FAILURE|BUILD )|FAILED|What went wrong|Tests completed' "$log" | head -n 60 || true
