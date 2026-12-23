@@ -1,73 +1,38 @@
 ---
 task_id: <YYYYMMDD-HHMM-slug>
-agent: architect
-created: <YYYY-MM-DD HH:MM>
-updated: <YYYY-MM-DD HH:MM>
-status: drafting | proposed | approved | rejected | superseded
+status: proposed | needs-input | blocked | approved
 ---
 
-# Architect plan: <one-line task summary>
+# Plan: <one-line task summary>
 
-## Module scope
+## Items
 
-<module-1>, <module-2>
+| Id | Action | Path + symbol | What changes | Success criterion |
+|---|---|---|---|---|
+| 1 | create / modify / delete | `<path>` `<symbol>` | <change> | <check> |
 
-## Sources of truth consulted
+## Context for the worker
 
-- Briefs: [list with paths, or "none"]
-- Code entry points: [list with paths]
-- Source files read: [list with paths]
+- <pattern>: `<path>` `<symbol>`
 
-## Verified facts
+## Verification
 
-| Fact | Verification method | Source |
+| Task | Covers | Needs macOS |
 |---|---|---|
-| <fact stated in plan> | grep / read / bash | <file or command> |
+| `./gradlew <task>` | <module / source set> | yes / no |
 
-## Assumptions (unverified)
+## Decisions
 
-| Assumption | Why not verified | Risk if wrong |
-|---|---|---|
-| <fact> | <no network / no gradle / etc.> | <consequence> |
+- <decision>
 
-## Files to create
+## Assumptions
 
-| Path | Purpose | Key types/contents | Status |
-|---|---|---|---|
-| `<path>` | <one-line> | <key types> | pending |
-
-## Files to modify
-
-| Path | What changes | Why | Status |
-|---|---|---|---|
-| `<path>` | <structural change> | <reason> | pending |
-
-## Files to delete
-
-| Path | Reason | Status |
-|---|---|---|
-| `<path>` | <one-line> | pending |
-
-## Patterns to follow
-
-| Pattern | Source (file / rule) | Application |
-|---|---|---|
-| <name> | `<path>` | <how it applies> |
+- <assumption, and the risk if wrong>
 
 ## Risks
 
-- <risk description>
+- <risk>
 
-## Open questions for the developer
+## Open questions
 
 - <question>
-
-## Status row values
-
-- `pending` — not started.
-- `in-progress` — worker is currently on this item.
-- `done` — completed and verified by tester.
-- `blocked` — worker stopped, needs developer input.
-- `skipped` — explicitly skipped by developer during disposition.
-
-The worker updates the Status column in worker-log.md, not here. This file is the architect's contract; the worker's log is the live execution record.

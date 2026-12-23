@@ -44,7 +44,7 @@ your-project/
 │   └── <task_id>/
 │       ├── task.md           ← task metadata + navigation
 │       ├── architect-plan.md ← architecture phase output (the contract)
-│       ├── worker-log.md     ← implementation phase output (live status)
+│       ├── worker-log.md     ← implementation phase output
 │       ├── tester-review.md  ← review phase output
 │       └── outcome.md        ← final disposition
 └── docs-meta/                ← runbook + templates (operational reference)
@@ -93,7 +93,7 @@ File-based dev-team workflow. Six phases:
 1. **Create task folder** at `tasks/<task_id>/` with `task.md`.
 2. **Navigation** — match against the in-context repo map → `map_sections`, `code_entry_points`, `module_scope`. Aborts to `/fx-init` if the map is empty.
 3. **Architecture** — `architect` writes `architect-plan.md`. Approval gate.
-4. **Implementation** — `worker` writes `worker-log.md` with live status updates. Pre-review gate.
+4. **Implementation** — `worker` builds, tests and writes `worker-log.md`. Pre-review gate.
 5. **Review** — `tester` writes `tester-review.md`. Verdict: pass / minor-issues / major-issues / blocked.
 6. **Disposition + outcome** — human chooses: close / re-dispatch worker / cancel. `outcome.md` written. If the task changed repo structure, the close prints a **map-refresh hint** (`run /fx-init`).
 
@@ -130,24 +130,16 @@ Each agent is a small specialized worker. Spawned by the main agent via the Task
 Every agent has a sibling `<name>-rules.md` file for editable behavior. Run `/fx-agent rules` to see them all.
 
 #### `architect`
-- **Tools:** Read, Edit, Write, Grep, Glob, Bash.
-- **Writes to:** `<task_dir>/architect-plan.md` ONLY.
-- **Used by:** `/fx-task new` — architecture phase.
-- Receives `map_sections`, `code_entry_points`, `module_scope`, `briefs`. Reads entry points, follows code on demand; treats map lines as hints and confirms them against code.
-- **Verifies developer-stated facts before pinning them in the plan** (versions, library availability, paths, API surfaces). Logs verifications in a "Verified facts" table; lists unverifiable claims under "Assumptions" with risk notes.
+- **Model:** opus, medium effort. **Writes:** `<task_dir>/architect-plan.md` only.
+- Turns the task, map lines and briefs into items with targets, patterns, success criteria and Verification tasks. Ends with `STATUS: proposed | needs-input | blocked`.
 
 #### `worker`
-- **Tools:** Read, Edit, Write, Bash, Grep, Glob.
-- **Writes to:** project code per the plan, plus `<task_dir>/worker-log.md` with live status.
-- **The only Fenix agent that writes project code.** Never edits `CLAUDE.md`, `.claude/rules/`, or `docs/`.
-- Reads every file before editing it — which also auto-loads that file's path-scoped rules.
-- Updates `worker-log.md` after EACH plan item (start, completion, blocker). Real-time log, not batch.
+- **Model:** sonnet, medium effort. **The only Fenix agent that writes project code.** Never edits `CLAUDE.md`, `.claude/`, or `docs/`.
+- Implements the plan, runs every Verification task, then writes `worker-log.md`. Ends with `STATUS: complete | blocked`.
 
 #### `tester`
-- **Tools:** Read, Edit, Write, Grep, Glob, Bash.
-- **Writes to:** `<task_dir>/tester-review.md` ONLY.
-- **Used by:** `/fx-task new` — review phase.
-- Compares plan vs. actual execution; pattern compliance is judged against the sources the plan's "Patterns to follow" table cites (files and rules). Flags scope creep, pattern violations, missing items.
+- **Model:** sonnet, medium effort. **Writes:** `<task_dir>/tester-review.md` only.
+- Reviews the real diff and runs Verification itself before reading the worker's log. Ends with `STATUS: pass | minor-issues | major-issues | blocked`.
 
 ---
 
@@ -179,13 +171,13 @@ Keep scoped files under ~40 lines — invariants, not documentation. `/fx-init` 
 tasks/<YYYYMMDD-HHMM-slug>/
 ├── task.md            ← description, briefs, navigation, phase status
 ├── architect-plan.md  ← architect output (the contract)
-├── worker-log.md      ← worker output (live execution record)
+├── worker-log.md      ← worker output (status, commands, exit codes)
 ├── tester-review.md   ← tester output
 └── outcome.md         ← final disposition
 ```
 
 Status fields use these states:
-- Plan items: `pending` / `in-progress` / `done` / `blocked` / `skipped`.
+- Plan items: `done` / `blocked` / `skipped`.
 - Tester verdict: `pass` / `minor-issues` / `major-issues` / `blocked`.
 - Task: `open` / `in-progress` / `blocked` / `closed`.
 
@@ -274,7 +266,7 @@ Use the dev-team workflow:
 /fx-task new add a "skip card" button to practice screen briefs:2105/
 ```
 
-Architect designs (with verification of versions, paths, API claims) → you approve → worker implements (with live status log) → tester reviews → you decide disposition.
+Architect designs (with verification of versions, paths, API claims) → you approve → worker implements and verifies → tester reviews → you decide disposition.
 
 All artifacts in `tasks/<task_id>/`. Re-runnable, auditable, paper trail.
 
@@ -320,7 +312,7 @@ Reviews everything that will be removed, warns about user content, restores `_cl
 
 **The architect picked the wrong version of a library.** Check `tasks/<task_id>/architect-plan.md` "Verified facts" and "Assumptions" sections. If the version is in Assumptions, the architect couldn't verify it — your input was treated as a guess. Architect rules can be tuned in `.claude/agents/architect-rules.md`.
 
-**Worker got blocked mid-execution.** Check `tasks/<task_id>/worker-log.md` "Blockers encountered". Either resolve and re-dispatch, or cancel.
+**Worker got blocked mid-execution.** Check `tasks/<task_id>/worker-log.md` "Blockers". Either resolve and re-dispatch, or cancel.
 
 **I upgraded from 3.2.0 — where are my old docs?** In `_claude_backup/4.0.0-upgrade/`, exactly as they were (wings, rooms, drawers, reference scaffolding). Move anything still valuable into rules files or the map; hand-written `reference/` files were left in place.
 

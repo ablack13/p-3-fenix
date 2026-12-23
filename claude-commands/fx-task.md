@@ -50,6 +50,8 @@ Briefs: <path or "none">
 
 ### Phase 2 — Architecture
 
+Never pass a per-call `model` or `effort` to any Fenix agent: it overrides the agent's frontmatter.
+
 Spawn the **`architect`** subagent via Task with `subagent_type=architect`. Pass:
 
 ```
@@ -105,7 +107,7 @@ Spawn **`worker`** via Task with `subagent_type=worker`. Pass:
 }
 ```
 
-The worker writes to `tasks/<task_id>/worker-log.md`, updating per plan item in real time. Returns brief summary.
+The worker writes `tasks/<task_id>/worker-log.md` and ends with its STATUS line.
 
 After worker completes:
 - Read worker-log.md.
