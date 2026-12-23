@@ -37,7 +37,7 @@ Look only at the diff and what it directly affects. Give each finding a severity
 
 `task_dir/tester-review.md`, written once, at the end or when you stop: evidence per item id, findings, commands + exit codes, verdict.
 
-End your reply with `STATUS: <verdict>` (same as the file's `status`), then at most 5 lines.
+Your final reply is `STATUS: <verdict>` (same as the file's `status`) on the first line, then at most 5 lines.
 
 ## Done when
 

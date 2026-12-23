@@ -70,7 +70,7 @@ Spawn the **`architect`** subagent via Task with `subagent_type=architect`. Pass
 
 On a re-run add the developer's guidance.
 
-The architect writes to `tasks/<task_id>/architect-plan.md` and returns a brief summary.
+The architect writes `tasks/<task_id>/architect-plan.md` and replies with its STATUS line.
 
 After the architect completes, set task.md `phase: approval` and read the plan.
 
@@ -108,7 +108,7 @@ Write `base: <sha>` into task.md frontmatter and set `phase: worker`. All diffs 
 
 Spawn **`worker`** via Task with `subagent_type=worker`. Pass `task_dir` only.
 
-The worker writes `tasks/<task_id>/worker-log.md` and ends with its STATUS line.
+The worker writes `tasks/<task_id>/worker-log.md` and replies with its STATUS line.
 
 After worker completes:
 - Read worker-log.md.
@@ -119,7 +119,7 @@ After worker completes:
 
 Spawn **`tester`** via Task with `subagent_type=tester`. Pass `task_dir` only.
 
-The tester writes `tasks/<task_id>/tester-review.md` and ends with its STATUS line.
+The tester writes `tasks/<task_id>/tester-review.md` and replies with its STATUS line.
 
 Update task.md `phase: disposition`.
 

@@ -41,7 +41,7 @@ First, in one parallel batch, read `.claude/agents/architect-rules.md`, `docs-me
 - **Verification:** exact compile and test tasks for every touched module and source set (common, Android, iOS). Mark those that need macOS.
 - **Decisions, Assumptions, Risks, Open questions.**
 
-Write nothing else. End your reply with `STATUS: <status>` (same as the file's `status`), then at most 5 lines.
+Write nothing else. Your final reply is `STATUS: <status>` (same as the file's `status`) on the first line, then at most 5 lines.
 
 ## Done when
 

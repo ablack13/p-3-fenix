@@ -31,7 +31,7 @@ First, in one parallel batch, read `.claude/agents/worker-rules.md`, `docs-meta/
 
 `task_dir/worker-log.md`, written once, at the end or when you stop: status per item id, files changed, deviations, and each command with its exit code.
 
-End your reply with `STATUS: <status>` (same as the file's `status`), then at most 5 lines.
+Your final reply is `STATUS: <status>` (same as the file's `status`) on the first line, then at most 5 lines.
 
 ## Done when
 
