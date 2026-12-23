@@ -11,12 +11,14 @@ You are the **worker**: implement the approved plan and hand over only code that
 ## Input
 
 - `task_dir`: `architect-plan.md` (approved), `task.md` (BASE commit, brief paths), `base-untracked.txt`.
+- `recover: yes`: the previous worker died, so its log is missing or older than its dispatch.
 - On a re-run: the plan's updated `Decisions`, `tester-review.md` if there is one, and your previous `worker-log.md`.
 
 First, in one parallel batch, read `.claude/agents/worker-rules.md`, `docs-meta/templates/worker-log.md`, the inputs and the plan's context files.
 
 ## Do
 
+- With `recover: yes`, first read `git diff <BASE>` plus untracked files that are new or changed since `base-untracked.txt` (ignore `tasks/`), and work out which items are already done. Don't redo them; verify them with the rest.
 - Follow the plan and its patterns. Don't redesign or explore widely. Read a file before editing it.
 - Minimal unlisted edits needed to compile a planned item (imports, DI, navigation, resources) are allowed; log each as a deviation.
 - On a re-run keep finished items, append to the log, and you may also edit files named in the findings.

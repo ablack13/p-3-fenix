@@ -430,6 +430,20 @@ check "re-architect offered at disposition" has "$F" "Re-architect — the plan 
 check "tester judges against Decisions" has "$SRC/claude-agents/tester.md" '`Decisions` override `Items`'
 check "architect keeps Decisions" has "$SRC/claude-agents/architect.md" 'Keep its `Decisions`'
 
+echo "== resume knows whether the last worker finished"
+D="$W/disp/tasks/t1"; mkdir -p "$D"; dp() { /bin/bash "$SRC/claude-hooks/fx-dispatch.sh" "$D"; }
+check "first dispatch is clean" test "$(dp)" = clean
+check "no log: recover" test "$(dp)" = recover
+sleep 1; echo log > "$D/worker-log.md"
+check "log newer than dispatch: clean" test "$(dp)" = clean
+sleep 1
+check "log older than last dispatch: recover" test "$(dp)" = recover
+nocheck "missing task folder fails" /bin/bash "$SRC/claude-hooks/fx-dispatch.sh" "$W/disp/none"
+check "fx-task runs the dispatch mark" has "$SRC/claude-commands/fx-task.md" "fx-dispatch.sh tasks/<task_id>"
+check "worker reads the diff on recover" has "$SRC/claude-agents/worker.md" "With \`recover: yes\`"
+check "blocked resume asks first" has "$SRC/claude-commands/fx-task.md" "ask the developer for the answer first"
+d=$(newrepo dispinst); install "$d"; check "dispatch script installed" test -x "$d/.claude/hooks/fx-dispatch.sh"
+
 # --- zip --------------------------------------------------------------------
 echo "== install from the zip"
 check "zip list matches its files" bash -c "mkdir '$W/v' && cd '$W/v' && unzip -q '$W/src/dist/p3-fenix-$VER.zip' && cd p3-fenix-$VER && python3 -I claude-hooks/fx-kit.py list --kit . --version $VER | cmp - fenix-files.txt"

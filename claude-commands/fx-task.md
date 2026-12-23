@@ -114,7 +114,9 @@ Write `base: <sha>` into task.md frontmatter and set `phase: worker`. All diffs 
 
 ### Phase 3 — Implementation
 
-Spawn **`worker`** via Task with `subagent_type=worker` and `model` set to the plan's `Worker:` value (also on re-runs and `resume`). Pass `task_dir` only.
+Spawn **`worker`** via Task with `subagent_type=worker` and `model` set to the plan's `Worker:` value (also on re-runs and `resume`). Pass `task_dir` only, except as below.
+
+Right before **every** worker dispatch run `bash .claude/hooks/fx-dispatch.sh tasks/<task_id>`. If it prints `recover`, the previous worker died without writing its log: also pass `recover: yes`.
 
 The worker writes `tasks/<task_id>/worker-log.md` and replies with its STATUS line.
 
@@ -208,7 +210,7 @@ Read `tasks/<id>/task.md`. If it is closed or missing, say so and stop. Otherwis
 | `created` | navigation |
 | `architect` | architect |
 | `approval` | approval gate |
-| `worker` | worker (keeps done items) |
+| `worker` | worker (keeps done items). If the task or its log is `blocked`, ask the developer for the answer first and handle it as in the Fix loop |
 | `tester` | tester |
 | `disposition` | disposition prompt |
 
